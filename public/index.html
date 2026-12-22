@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GOLDEN GATSBY 2027 — Quiz Sylwestrowy</title>
+    <meta name="description" content="Sylwestrowy quiz imprezowy online i lokalnie: pokoje na kod QR, kolejka bez kodu, Prawda/Fałsz, własne pytania, muzyka stereo i pokaz fajerwerków 2027!">
+    <meta name="theme-color" content="#0b0b0f">
+    <meta property="og:title" content="Golden Gatsby 2027 — Quiz Sylwestrowy">
+    <meta property="og:description" content="Dołącz do pokoju na telefonie lub zagrajcie razem na jednym ekranie! 135+ pytań, runda finałowa ×2, muzyka i fajerwerki.">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0b0f'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='40'%3E%F0%9F%A5%82%3C/text%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="bg-overlay"></div>
+<canvas id="fwCanvas"></canvas>
+<div id="reactions-layer"></div>
+
+<div class="top-bar">
+    <div class="top-left-group">
+        <div id="room-badge" class="room-badge hidden"></div>
+        <button id="btn-hof" class="icon-btn" onclick="openHallOfFame()" title="Rekordy wieczoru">🏆 Rekordy</button>
+        <button id="btn-midnight-preview" class="icon-btn" onclick="triggerMidnightShow(true)" title="Podgląd odliczania o północy">🥂 Północ</button>
+    </div>
+    <div class="audio-controls">
+        <input type="range" id="music-volume" class="vol-slider" min="0" max="100" value="36" oninput="setMusicVolume(this.value)" title="Głośność muzyki">
+        <button id="music-btn" class="icon-btn" onclick="toggleMusic()" title="Muzyka w tle">🎵 Muzyka</button>
+        <button id="mute-btn" class="icon-btn" onclick="toggleMute()" title="Efekty dźwiękowe">🔊 Efekty</button>
+    </div>
+</div>
+
+<div id="ui-layer">
+    <!-- START -->
+    <div class="gold-card" id="screen-start">
+        <div class="countdown-label">DO NOWEGO ROKU 2027 ZOSTAŁO</div>
+        <div class="countdown" id="countdown-timer">00:00:00</div>
+        <h1 class="hero-year">2027</h1>
+        <p class="subtitle">Golden Gatsby Quiz</p>
+
+        <div class="mode-tabs">
+            <button class="tab-btn active" id="tab-local" onclick="switchTab('local')">🎉 Na 1 ekranie</button>
+            <button class="tab-btn" id="tab-online" onclick="switchTab('online')">🌐 Online / Pokój</button>
+        </div>
+
+        <!-- PANEL LOKALNY -->
+        <div id="panel-local">
+            <span class="field-label">Gracze (2–6 osób)</span>
+            <div class="local-players-list" id="local-players-list"></div>
+            <button class="btn-outline" id="btn-add-player" onclick="addLocalPlayer()" style="width: 100%; padding: 9px;">+ Dodaj gracza</button>
+
+            <div class="settings-grid">
+                <div>
+                    <span class="field-label">Format gry</span>
+                    <select id="local-format" class="select-gold" onchange="onLocalFormatChange()">
+                        <option value="abcd" selected>🎯 Quiz (A/B/C/D)</option>
+                        <option value="pf">⚡ Prawda / Fałsz (10s)</option>
+                    </select>
+                </div>
+                <div>
+                    <span class="field-label">Kategoria</span>
+                    <select id="local-category" class="select-gold"></select>
+                </div>
+                <div>
+                    <span class="field-label">Pytań na osobę</span>
+                    <select id="local-qcount" class="select-gold">
+                        <option value="5">5 pytań</option>
+                        <option value="10" selected>10 pytań</option>
+                        <option value="15">15 pytań</option>
+                        <option value="20">20 pytań</option>
+                    </select>
+                </div>
+                <div>
+                    <span class="field-label">Czas na pytanie</span>
+                    <select id="local-time" class="select-gold">
+                        <option value="10">10 sek.</option>
+                        <option value="15">15 sek.</option>
+                        <option value="20" selected>20 sek.</option>
+                        <option value="30">30 sek.</option>
+                        <option value="45">45 sek.</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="btn-row" style="flex-direction: column; gap: 8px;">
+                <button class="btn-gold" style="width: 100%;" onclick="startLocalGame()">Rozpocznij grę 🥂</button>
+                <button class="btn-outline" style="width: 100%;" onclick="openCustomEditor()">✏️ Własne pytania „O nas” (<span id="custom-count-local">0</span>)</button>
+            </div>
+        </div>
+
+        <!-- PANEL ONLINE -->
+        <div id="panel-online" class="hidden">
+            <span class="field-label">Twój awatar & imię</span>
+            <div class="avatar-picker" id="avatar-picker"></div>
+            <input type="text" id="online-name" class="input-gold" maxlength="18" placeholder="Np. Marek" oninput="onOnlineInput()">
+
+            <div class="queue-promo">
+                <div class="queue-live-dot" id="queue-live-badge">⚪ W kolejce: 0 graczy</div>
+                <button class="btn-gold" id="btn-join-queue" onclick="joinOnlineQueue()" style="width: 100%;" disabled>⚡ Dołącz do kolejki (bez kodu)</button>
+            </div>
+
+            <div class="or-divider"><span>lub prywatny pokój ze znajomymi</span></div>
+
+            <div class="btn-row" style="margin-top: 8px;">
+                <button class="btn-outline" id="btn-create-room" onclick="createOnlineRoom()" disabled>Stwórz pokój (2–8)</button>
+            </div>
+
+            <div class="join-code-row">
+                <input type="text" id="join-code-input" class="input-gold" maxlength="4" placeholder="KOD" oninput="onOnlineInput()">
+                <button class="btn-outline" id="btn-join-room" onclick="joinOnlineRoom()" disabled>Dołącz</button>
+            </div>
+            <button class="btn-outline" style="width: 100%; margin-top: 10px;" onclick="openCustomEditor()">✏️ Własne pytania „O nas” (<span id="custom-count-online">0</span>)</button>
+        </div>
+
+        <div id="status-msg"></div>
+    </div>
+
+    <!-- KOLEJKA ONLINE -->
+    <div class="gold-card hidden" id="screen-queue">
+        <p class="subtitle" style="margin-bottom: 6px;">Kolejka online</p>
+        <div class="queue-spinner-wrap">
+            <div class="queue-pulse"></div>
+            <div class="queue-count-big" id="queue-count-display">1 / 8</div>
+        </div>
+        <div class="queue-status-text" id="queue-status-text">Czekamy na innych graczy…</div>
+        <div class="queue-countdown hidden" id="queue-countdown">Start za 10s</div>
+
+        <span class="field-label">Gracze w kolejce</span>
+        <div class="lobby-players" id="queue-players-list"></div>
+
+        <div class="btn-row">
+            <button class="btn-gold hidden" id="btn-queue-force-start" onclick="forceStartQueue()">Start teraz! 🥂</button>
+            <button class="btn-outline" onclick="leaveOnlineQueue()">Wyjdź z kolejki</button>
+        </div>
+    </div>
+
+    <!-- LOBBY ONLINE -->
+    <div class="gold-card hidden" id="screen-lobby">
+        <p class="subtitle" style="margin-bottom: 6px;">Pokój imprezowy</p>
+        <div class="code-showcase">
+            <div class="lobby-share-grid">
+                <div class="lobby-share-info">
+                    <div style="font-size: 0.72rem; letter-spacing: 3px; color: var(--text-muted);">KOD DLA ZNAJOMYCH</div>
+                    <div class="code-value" id="lobby-code">----</div>
+                    <div class="qr-hint" id="lobby-join-url">Zeskanuj kod QR telefonem</div>
+                    <div class="btn-row" style="margin-top: 8px;">
+                        <button class="btn-outline" onclick="copyRoomCode()" style="padding: 8px 12px; font-size: 0.74rem;">📋 Kopiuj kod</button>
+                        <button class="btn-outline" onclick="copyRoomLink()" style="padding: 8px 12px; font-size: 0.74rem;">🔗 Kopiuj link</button>
+                    </div>
+                </div>
+                <div class="qr-box">
+                    <img id="lobby-qr-img" alt="Kod QR do pokoju" />
+                </div>
+            </div>
+        </div>
+
+        <span class="field-label">Gracze w pokoju (<span id="lobby-player-count">0</span>/8)</span>
+        <div class="lobby-players" id="lobby-players"></div>
+
+        <div class="settings-grid" id="lobby-settings">
+            <div>
+                <span class="field-label">Format gry</span>
+                <select id="online-format" class="select-gold" onchange="hostUpdateSettings(true)">
+                    <option value="abcd" selected>🎯 Quiz (A/B/C/D)</option>
+                    <option value="pf">⚡ Prawda / Fałsz (10s)</option>
+                </select>
+            </div>
+            <div>
+                <span class="field-label">Kategoria</span>
+                <select id="online-category" class="select-gold" onchange="hostUpdateSettings()"></select>
+            </div>
+            <div>
+                <span class="field-label">Liczba pytań</span>
+                <select id="online-qcount" class="select-gold" onchange="hostUpdateSettings()">
+                    <option value="5">5 pytań</option>
+                    <option value="10" selected>10 pytań</option>
+                    <option value="15">15 pytań</option>
+                    <option value="20">20 pytań</option>
+                </select>
+            </div>
+            <div>
+                <span class="field-label">Czas na pytanie</span>
+                <select id="online-time" class="select-gold" onchange="hostUpdateSettings()">
+                    <option value="10">10 sek.</option>
+                    <option value="15">15 sek.</option>
+                    <option value="20" selected>20 sek.</option>
+                    <option value="30">30 sek.</option>
+                    <option value="45">45 sek.</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="lobby-wait-msg" style="color: var(--gold-2); font-size: 0.85rem; margin-top: 14px; font-weight: 700;"></div>
+
+        <div class="btn-row">
+            <button class="btn-gold hidden" id="btn-host-start" onclick="hostStartGame()">Rozpocznij grę 🥂</button>
+            <button class="btn-outline" onclick="leaveOnlineRoom()">Wyjdź</button>
+        </div>
+    </div>
+
+    <!-- QUIZ -->
+    <div class="gold-card hidden" id="screen-quiz">
+        <div class="quiz-topbar">
+            <button class="back-chip" id="btn-quiz-back" onclick="openLeaveModal()">← Lobby</button>
+            <div class="quiz-topbar-right">
+                <span class="cat-pill" id="q-category">✨ Kategoria</span>
+                <span class="progress-text" id="q-progress">Pytanie 1 / 10</span>
+            </div>
+        </div>
+
+        <div class="scoreboard" id="scoreboard"></div>
+
+        <div id="final-round-banner" class="final-round-banner hidden">🔥 RUNDA FINAŁOWA — PODWÓJNE PUNKTY (×2)! 🔥</div>
+
+        <div class="timer-row">
+            <div id="q-timer-container"><div id="q-timer-bar"></div></div>
+            <div id="q-timer-num">20s</div>
+        </div>
+
+        <div id="turn-indicator"></div>
+        <div class="q-container" id="question">Ładowanie...</div>
+
+        <div class="lifelines-bar">
+            <button class="lifeline-btn" id="btn-5050" onclick="useLifeline5050()">🎯 50/50</button>
+            <button class="lifeline-btn" id="btn-extra-time" onclick="useLifelineTime()">⏱️ +10s</button>
+        </div>
+
+        <div class="options-grid" id="options"></div>
+        <div id="feedback-banner"></div>
+
+        <div class="reactions-bar hidden" id="reactions-bar">
+            <button class="react-btn" onclick="sendReaction('🍾')">🍾</button>
+            <button class="react-btn" onclick="sendReaction('🎉')">🎉</button>
+            <button class="react-btn" onclick="sendReaction('🔥')">🔥</button>
+            <button class="react-btn" onclick="sendReaction('😂')">😂</button>
+            <button class="react-btn" onclick="sendReaction('😱')">😱</button>
+            <button class="react-btn" onclick="sendReaction('👏')">👏</button>
+        </div>
+    </div>
+
+    <!-- KONIEC / PODIUM -->
+    <div class="gold-card hidden" id="screen-end">
+        <h2 class="end-title">Szczęśliwego Nowego Roku 2027!</h2>
+        <div class="winner-banner" id="winner-name"></div>
+        <div id="end-reason" style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 10px;"></div>
+        <div class="podium-list" id="podium-list"></div>
+
+        <div class="challenge-box" id="challenge-box">
+            <div class="challenge-label" id="challenge-label">🎲 WYZWANIE SYLWESTROWE</div>
+            <div class="challenge-text" id="challenge-text">Kliknij poniżej, aby wylosować zadanie!</div>
+            <button class="btn-outline" onclick="rollPartyChallenge()" style="margin-top: 10px; padding: 8px 14px; font-size: 0.78rem;">🎲 Losuj inne zadanie</button>
+        </div>
+
+        <div class="btn-row">
+            <button class="btn-gold" id="btn-rematch" onclick="rematch()">Rewanż 🥂</button>
+            <button class="btn-outline" onclick="openHallOfFame()">🏆 Rekordy</button>
+            <button class="btn-outline" onclick="backToMenu()">Menu główne</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast-container"></div>
+
+<!-- MODAL POTWIERDZENIA WYJŚCIA / POWROTU DO LOBBY -->
+<div class="modal-backdrop hidden" id="leave-modal" onclick="if (event.target === this) closeLeaveModal()">
+    <div class="modal-card">
+        <h3 class="modal-title" id="leave-modal-title">Wrócić do lobby?</h3>
+        <p class="modal-desc" id="leave-modal-desc">Postęp obecnej rundy zostanie wyzerowany.</p>
+        <div class="modal-actions" id="leave-modal-actions"></div>
+    </div>
+</div>
+
+<!-- MODAL EDYTORA WŁASNYCH PYTAŃ ("O NAS / NASZ 2026") -->
+<div class="modal-backdrop hidden" id="custom-editor-modal" onclick="if (event.target === this) closeCustomEditor()">
+    <div class="modal-card modal-wide">
+        <div class="editor-header">
+            <h3 class="modal-title" style="margin: 0;">🎉 Pytania „O nas / Nasz 2026”</h3>
+            <button class="close-x" onclick="closeCustomEditor()" title="Zamknij">×</button>
+        </div>
+        <p class="modal-desc" style="margin-top: 6px;">Pytania zapisują się na serwerze i od razu działają na wszystkich telefonach w grze!</p>
+
+        <div class="editor-form">
+            <input type="text" id="cq-question" class="input-gold" maxlength="220" placeholder="Np. Kto zasnął pierwszy na ostatniej domówce?">
+            <div class="editor-opts-grid">
+                <input type="text" id="cq-o0" class="input-gold" maxlength="100" placeholder="Odpowiedź A">
+                <input type="text" id="cq-o1" class="input-gold" maxlength="100" placeholder="Odpowiedź B">
+                <input type="text" id="cq-o2" class="input-gold" maxlength="100" placeholder="Odpowiedź C">
+                <input type="text" id="cq-o3" class="input-gold" maxlength="100" placeholder="Odpowiedź D">
+            </div>
+            <div class="editor-controls-row">
+                <select id="cq-correct" class="select-gold" style="max-width: 210px;">
+                    <option value="0">Poprawna: A</option>
+                    <option value="1">Poprawna: B</option>
+                    <option value="2">Poprawna: C</option>
+                    <option value="3">Poprawna: D</option>
+                </select>
+                <button class="btn-gold" id="cq-save-btn" onclick="saveCustomQuestion()">+ Dodaj pytanie</button>
+                <button class="btn-outline hidden" id="cq-cancel-edit" onclick="resetCustomForm()">Anuluj</button>
+            </div>
+            <div id="cq-error" class="status-error" style="font-size: 0.82rem; font-weight: 700; min-height: 18px;"></div>
+        </div>
+
+        <div class="editor-list" id="cq-list"></div>
+    </div>
+</div>
+
+<!-- MODAL HALL OF FAME (REKORDY WIECZORU) -->
+<div class="modal-backdrop hidden" id="hof-modal" onclick="if (event.target === this) closeHallOfFame()">
+    <div class="modal-card modal-wide">
+        <div class="editor-header">
+            <h3 class="modal-title" style="margin: 0;">🏆 Hall of Fame — Rekordy</h3>
+            <button class="close-x" onclick="closeHallOfFame()" title="Zamknij">×</button>
+        </div>
+        <p class="modal-desc" style="margin-top: 6px;">Top 10 najlepszych wyników zapisanych na serwerze tej nocy!</p>
+        <div class="podium-list" id="hof-list" style="max-height: 340px; overflow-y: auto;"></div>
+        <div class="btn-row" style="justify-content: space-between; margin-top: 14px;">
+            <button class="btn-outline" id="hof-clear-btn" onclick="clearHallOfFame()" style="padding: 8px 14px; font-size: 0.76rem; color: #ff8c80; border-color: rgba(231, 76, 60, 0.45);">🗑️ Wyczyść tablicę</button>
+            <button class="btn-gold" onclick="closeHallOfFame()" style="padding: 10px 18px; font-size: 0.82rem;">Zamknij</button>
+        </div>
+    </div>
+</div>
+
+<!-- PEŁNOEKRANOWE ODLICZANIE O PÓŁNOCY -->
+<div class="midnight-overlay hidden" id="midnight-overlay">
+    <div class="midnight-content">
+        <div class="midnight-sub" id="midnight-sub">ODLICZANIE DO NOWEGO ROKU</div>
+        <div class="midnight-num" id="midnight-num">10</div>
+        <button class="btn-outline" style="margin-top: 24px;" onclick="closeMidnightOverlay()">Zamknij</button>
+    </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="pytania.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+node_modules/
+.DS_Store
+*.log
+hall_of_fame.json
+custom_questions.json

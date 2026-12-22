@@ -1,0 +1,943 @@
+const express = require('express');
+const os = require('os');
+const fs = require('fs');
+const path = require('path');
+const QRCode = require('qrcode');
+const app = express();
+const http = require('http').Server(app);
+const io = require('socket.io')(http);
+const { WIELKA_BAZA_PYTAN, PYTANIA_PF, KATEGORIE } = require('./public/pytania');
+
+const IS_PROD = process.env.NODE_ENV === 'production';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const MAX_ROOMS = 80;
+const ROOM_IDLE_MS = 30 * 60 * 1000;
+const REACTION_COOLDOWN_MS = 600;
+const MAX_HOF_SCORE_PER_SUBMIT = 6000;
+
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+
+// Podstawowe nagłówki bezpieczeństwa HTTP
+app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'same-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+});
+
+// Prosty rate-limiter per IP dla /api/*
+const rateBuckets = new Map();
+function createRateLimiter(maxReqs, windowMs) {
+    return (req, res, next) => {
+        const key = (req.ip || 'unknown') + ':' + maxReqs;
+        const now = Date.now();
+        let entry = rateBuckets.get(key);
+        if (!entry || now - entry.start > windowMs) {
+            entry = { count: 0, start: now };
+            rateBuckets.set(key, entry);
+        }
+        entry.count++;
+        if (entry.count > maxReqs) {
+            return res.status(429).json({ ok: false, error: 'Zbyt wiele żądań — spróbuj za chwilę.' });
+        }
+        next();
+    };
+}
+setInterval(() => {
+    const now = Date.now();
+    for (const [k, v] of rateBuckets.entries()) {
+        if (now - v.start > 120000) rateBuckets.delete(k);
+    }
+}, 60000).unref();
+
+const apiLimiter = createRateLimiter(60, 60000);
+const writeLimiter = createRateLimiter(15, 60000);
+
+function requireAdminIfConfigured(req, res, next) {
+    if (!ADMIN_PASSWORD) return next();
+    const provided = String(req.headers['x-admin-password'] || '');
+    if (provided !== ADMIN_PASSWORD) {
+        return res.status(401).json({ ok: false, error: 'Wymagane hasło administratora.' });
+    }
+    next();
+}
+
+app.use(express.json({ limit: '64kb' }));
+app.use('/api', apiLimiter);
+// Serwujemy WYŁĄCZNIE folder public/ — brak dostępu do server.js, *.json, package.json
+app.use(express.static(path.join(__dirname, 'public')));
+
+const CUSTOM_FILE = path.join(__dirname, 'custom_questions.json');
+const HOF_FILE = path.join(__dirname, 'hall_of_fame.json');
+const MAX_HOF_ENTRIES = 10;
+const ALLOWED_AVATARS = [
+    '🥂', '👑', '🪩', '😎', '🔥', '💎',
+    '🤠', '🧙', '🥷', '🤖', '👽', '🧛', '🦸', '🧚', '🧜', '🤡',
+    '🦊', '🐼', '🐸', '🦁'
+];
+
+function loadCustomQuestions() {
+    try {
+        if (!fs.existsSync(CUSTOM_FILE)) return [];
+        const raw = fs.readFileSync(CUSTOM_FILE, 'utf8');
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+let customQuestions = loadCustomQuestions();
+
+function loadHallOfFame() {
+    try {
+        if (!fs.existsSync(HOF_FILE)) return [];
+        const raw = fs.readFileSync(HOF_FILE, 'utf8');
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+let hallOfFame = loadHallOfFame();
+
+function saveHallOfFame() {
+    try {
+        fs.writeFileSync(HOF_FILE, JSON.stringify(hallOfFame, null, 2), 'utf8');
+    } catch (e) {
+        console.error('Nie udało się zapisać hall_of_fame.json:', e.message);
+    }
+}
+
+function recordScoresToHallOfFame(entries, modeLabel = 'online') {
+    if (!Array.isArray(entries)) return;
+    let changed = false;
+    const nowIso = new Date().toISOString();
+    entries.forEach(e => {
+        const score = Number(e?.score);
+        if (!Number.isFinite(score) || score <= 0 || score > MAX_HOF_SCORE_PER_SUBMIT) return;
+        const name = sanitizeName(e?.name);
+        const avatar = sanitizeAvatar(e?.avatar);
+        const accuracy = Math.max(0, Math.min(100, Math.round(Number(e?.accuracy) || 0)));
+        const maxStreak = Math.max(0, Math.round(Number(e?.maxStreak) || 0));
+        hallOfFame.push({
+            id: 'hof_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+            name,
+            avatar,
+            score: Math.round(score),
+            accuracy,
+            maxStreak,
+            mode: modeLabel === 'local' ? 'lokalnie' : 'online',
+            date: nowIso
+        });
+        changed = true;
+    });
+    if (changed) {
+        hallOfFame.sort((a, b) => b.score - a.score || b.accuracy - a.accuracy);
+        hallOfFame = hallOfFame.slice(0, MAX_HOF_ENTRIES);
+        saveHallOfFame();
+        io.emit('hallOfFameUpdated', hallOfFame);
+    }
+}
+
+function saveCustomQuestions() {
+    try {
+        fs.writeFileSync(CUSTOM_FILE, JSON.stringify(customQuestions, null, 2), 'utf8');
+    } catch (e) {
+        console.error('Nie udało się zapisać custom_questions.json:', e.message);
+    }
+}
+
+function validateCustomQuestion(body) {
+    const q = String(body?.q || '').trim().slice(0, 220);
+    const o = Array.isArray(body?.o) ? body.o.map(x => String(x || '').trim().slice(0, 100)) : [];
+    const a = Number(body?.a);
+    if (!q || q.length < 3) return { error: 'Wpisz treść pytania (min. 3 znaki).' };
+    if (o.length !== 4 || o.some(x => x.length === 0)) return { error: 'Uzupełnij wszystkie 4 odpowiedzi.' };
+    if (!Number.isInteger(a) || a < 0 || a > 3) return { error: 'Wybierz poprawną odpowiedź (A–D).' };
+    return { q, o, a, k: 'onas', d: 'srednie' };
+}
+
+function sanitizeAvatar(av) {
+    return ALLOWED_AVATARS.includes(av) ? av : ALLOWED_AVATARS[0];
+}
+
+function isFinalRound(index, total) {
+    if (total >= 6) return index >= total - 2;
+    if (total >= 3) return index >= total - 1;
+    return false;
+}
+
+// --- API: QR (TYLKO DLA ISTNIEJĄCYCH POKOI), INFO, WŁASNE PYTANIA ---
+app.get('/api/info', (req, res) => {
+    const ips = getLocalIPs();
+    res.json({
+        lanIp: IS_PROD ? null : (ips[0] || null),
+        port: Number(process.env.PORT || 3000),
+        customCount: customQuestions.length,
+        adminProtected: Boolean(ADMIN_PASSWORD)
+    });
+});
+
+app.get('/api/qr/:code', async (req, res) => {
+    const code = String(req.params.code || '').trim().toUpperCase();
+    if (!/^[A-Z0-9]{4}$/.test(code) || !rooms.has(code)) {
+        return res.status(404).send('Room not found');
+    }
+    const ips = getLocalIPs();
+    const isLocalHost = ['localhost', '127.0.0.1'].includes(req.hostname);
+    const baseUrl = (!IS_PROD && isLocalHost && ips[0])
+        ? `http://${ips[0]}:${Number(process.env.PORT || 3000)}`
+        : `${req.protocol}://${req.get('host')}`;
+    const joinUrl = `${baseUrl}/?room=${code}`;
+
+    try {
+        const svg = await QRCode.toString(joinUrl, {
+            type: 'svg',
+            margin: 1,
+            width: 220,
+            color: { dark: '#0b0b0f', light: '#fcf6ba' }
+        });
+        res.setHeader('Content-Type', 'image/svg+xml');
+        res.setHeader('Cache-Control', 'no-store');
+        res.send(svg);
+    } catch (e) {
+        res.status(500).send('QR error');
+    }
+});
+
+app.get('/api/custom-questions', (req, res) => {
+    res.json(customQuestions);
+});
+
+app.post('/api/custom-questions', writeLimiter, requireAdminIfConfigured, (req, res) => {
+    const check = validateCustomQuestion(req.body);
+    if (check.error) return res.status(400).json({ ok: false, error: check.error });
+    const entry = {
+        id: 'cq_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        ...check
+    };
+    customQuestions.push(entry);
+    saveCustomQuestions();
+    io.emit('customQuestionsUpdated', customQuestions);
+    res.status(201).json({ ok: true, question: entry, questions: customQuestions });
+});
+
+app.put('/api/custom-questions/:id', writeLimiter, requireAdminIfConfigured, (req, res) => {
+    const idx = customQuestions.findIndex(item => item.id === req.params.id);
+    if (idx === -1) return res.status(404).json({ ok: false, error: 'Nie znaleziono pytania.' });
+    const check = validateCustomQuestion(req.body);
+    if (check.error) return res.status(400).json({ ok: false, error: check.error });
+    customQuestions[idx] = { id: req.params.id, ...check };
+    saveCustomQuestions();
+    io.emit('customQuestionsUpdated', customQuestions);
+    res.json({ ok: true, question: customQuestions[idx], questions: customQuestions });
+});
+
+app.delete('/api/custom-questions/:id', writeLimiter, requireAdminIfConfigured, (req, res) => {
+    const before = customQuestions.length;
+    customQuestions = customQuestions.filter(item => item.id !== req.params.id);
+    if (customQuestions.length === before) {
+        return res.status(404).json({ ok: false, error: 'Nie znaleziono pytania.' });
+    }
+    saveCustomQuestions();
+    io.emit('customQuestionsUpdated', customQuestions);
+    res.json({ ok: true, questions: customQuestions });
+});
+
+app.get('/api/hall-of-fame', (req, res) => {
+    res.json(hallOfFame);
+});
+
+app.post('/api/hall-of-fame', writeLimiter, (req, res) => {
+    const entries = Array.isArray(req.body?.entries) ? req.body.entries.slice(0, 8) : [];
+    if (entries.length === 0) {
+        return res.status(400).json({ ok: false, error: 'Brak wyników do zapisania.' });
+    }
+    recordScoresToHallOfFame(entries, req.body?.mode === 'local' ? 'local' : 'online');
+    res.json({ ok: true, hallOfFame });
+});
+
+app.delete('/api/hall-of-fame', writeLimiter, requireAdminIfConfigured, (req, res) => {
+    hallOfFame = [];
+    saveHallOfFame();
+    io.emit('hallOfFameUpdated', hallOfFame);
+    res.json({ ok: true, hallOfFame });
+});
+
+const MAX_PLAYERS = 8;
+const QUEUE_COUNTDOWN_SEC = 10;
+const REVEAL_DELAY_MS = 2800;
+const rooms = new Map();
+let liveQueue = [];
+let queueCountdownTimer = null;
+let queueCountdownSec = 0;
+
+function broadcastQueue() {
+    io.emit('queueUpdate', {
+        count: liveQueue.length,
+        max: MAX_PLAYERS,
+        countdownSec: queueCountdownSec,
+        players: liveQueue.map(s => ({
+            id: s.id,
+            name: s.data.queueName || 'Gość',
+            avatar: sanitizeAvatar(s.data.queueAvatar)
+        }))
+    });
+}
+
+function stopQueueCountdown() {
+    if (queueCountdownTimer) {
+        clearInterval(queueCountdownTimer);
+        queueCountdownTimer = null;
+    }
+    queueCountdownSec = 0;
+}
+
+function launchQueueMatch() {
+    stopQueueCountdown();
+    liveQueue = liveQueue.filter(s => s.connected);
+    if (liveQueue.length < 2) {
+        broadcastQueue();
+        return;
+    }
+
+    const batch = liveQueue.splice(0, MAX_PLAYERS);
+    const first = batch[0];
+    const room = createRoom(first, first.data.queueName, true, first.data.queueAvatar);
+    room.settings = { qCount: 10, category: 'all', timePerQ: 20 };
+
+    for (let i = 1; i < batch.length; i++) {
+        const s = batch[i];
+        room.players.push({
+            id: s.id,
+            name: sanitizeName(s.data.queueName),
+            avatar: sanitizeAvatar(s.data.queueAvatar),
+            score: 0,
+            streak: 0,
+            maxStreak: 0,
+            correctCount: 0,
+            used5050: false
+        });
+        s.join(room.code);
+        s.data.roomCode = room.code;
+    }
+
+    io.to(room.code).emit('queueMatched', { code: room.code });
+    broadcastQueue();
+    startGame(room);
+
+    if (liveQueue.length >= 2) {
+        startQueueCountdown();
+    }
+}
+
+function startQueueCountdown() {
+    if (queueCountdownTimer) return;
+    queueCountdownSec = QUEUE_COUNTDOWN_SEC;
+    broadcastQueue();
+    queueCountdownTimer = setInterval(() => {
+        liveQueue = liveQueue.filter(s => s.connected);
+        if (liveQueue.length < 2) {
+            stopQueueCountdown();
+            broadcastQueue();
+            return;
+        }
+        queueCountdownSec--;
+        if (queueCountdownSec <= 0) {
+            launchQueueMatch();
+        } else {
+            broadcastQueue();
+        }
+    }, 1000);
+}
+
+function fisherYatesShuffle(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+}
+
+function generateRoomCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code;
+    do {
+        code = '';
+        for (let i = 0; i < 4; i++) {
+            code += chars[Math.floor(Math.random() * chars.length)];
+        }
+    } while (rooms.has(code));
+    return code;
+}
+
+function prepareQuestions(category, count, format = 'abcd') {
+    if (format === 'pf') {
+        let pool = PYTANIA_PF;
+        if (category && category !== 'all' && KATEGORIE[category]) {
+            const filtered = PYTANIA_PF.filter(q => q.k === category);
+            if (filtered.length > 0) pool = filtered;
+        }
+        return fisherYatesShuffle(pool).slice(0, Math.min(count, pool.length)).map(item => ({
+            k: item.k,
+            d: 'szybkie',
+            q: item.q,
+            o: ['Prawda', 'Fałsz'],
+            a: item.a,
+            format: 'pf'
+        }));
+    }
+
+    const allWithCustom = [...WIELKA_BAZA_PYTAN, ...customQuestions];
+    let pool = allWithCustom;
+    if (category && category !== 'all' && KATEGORIE[category]) {
+        pool = allWithCustom.filter(q => q.k === category);
+    }
+    if (pool.length === 0) pool = allWithCustom;
+
+    const shuffled = fisherYatesShuffle(pool).slice(0, Math.min(count, pool.length));
+    // Tasujemy również kolejność odpowiedzi, żeby nie zapamiętywać pozycji
+    return shuffled.map(item => {
+        const tagged = item.o.map((text, idx) => ({ text, isCorrect: idx === item.a }));
+        const mixed = fisherYatesShuffle(tagged);
+        return {
+            k: item.k,
+            d: item.d || 'srednie',
+            q: item.q,
+            o: mixed.map(x => x.text),
+            a: mixed.findIndex(x => x.isCorrect),
+            format: 'abcd'
+        };
+    });
+}
+
+function publicRoomState(room) {
+    return {
+        code: room.code,
+        hostId: room.hostId,
+        status: room.status,
+        isQuick: !!room.isQuick,
+        settings: room.settings,
+        players: room.players.map(p => ({
+            id: p.id,
+            name: p.name,
+            avatar: sanitizeAvatar(p.avatar),
+            score: p.score,
+            streak: p.streak,
+            maxStreak: p.maxStreak,
+            correctCount: p.correctCount,
+            answered: room.roundAnswers.has(p.id),
+            isHost: p.id === room.hostId
+        }))
+    };
+}
+
+function clearRoomTimers(room) {
+    if (room.roundTimer) {
+        clearTimeout(room.roundTimer);
+        room.roundTimer = null;
+    }
+    if (room.nextTimer) {
+        clearTimeout(room.nextTimer);
+        room.nextTimer = null;
+    }
+}
+
+function createRoom(hostSocket, hostName, isQuick = false, hostAvatar = '🥂') {
+    const code = generateRoomCode();
+    const room = {
+        code,
+        hostId: hostSocket.id,
+        status: 'lobby', // lobby | playing | reveal | ended
+        isQuick,
+        lastActiveAt: Date.now(),
+        settings: {
+            qCount: 10,
+            category: 'all',
+            timePerQ: 20,
+            format: 'abcd'
+        },
+        players: [{
+            id: hostSocket.id,
+            name: sanitizeName(hostName),
+            avatar: sanitizeAvatar(hostAvatar),
+            score: 0,
+            streak: 0,
+            maxStreak: 0,
+            correctCount: 0,
+            used5050: false
+        }],
+        questions: [],
+        currentIndex: 0,
+        roundStartedAt: 0,
+        roundAnswers: new Map(),
+        roundTimer: null,
+        nextTimer: null
+    };
+    rooms.set(code, room);
+    hostSocket.join(code);
+    hostSocket.data.roomCode = code;
+    return room;
+}
+
+function sanitizeName(name) {
+    let cleaned = String(name || '').replace(/[<>]/g, '').trim().slice(0, 18);
+    const blocked = ['kurw', 'chuj', 'pizd', 'jebac', 'jebać', 'pierdol', 'skurw', 'cwel'];
+    const lower = cleaned.toLowerCase();
+    if (blocked.some(w => lower.includes(w))) {
+        cleaned = 'Gość';
+    }
+    return cleaned || 'Gość';
+}
+
+// Automatyczne sprzątanie nieaktywnych lobby (> 30 min)
+setInterval(() => {
+    const now = Date.now();
+    for (const [code, room] of rooms.entries()) {
+        if (room.status === 'lobby' && now - (room.lastActiveAt || now) > ROOM_IDLE_MS) {
+            clearRoomTimers(room);
+            io.to(code).emit('toast', 'Pokój został zamknięty z powodu bezczynności.');
+            rooms.delete(code);
+        }
+    }
+}, 5 * 60 * 1000).unref();
+
+function leaveCurrentRoom(socket) {
+    // Usuń z kolejki online
+    const wasInQueue = liveQueue.some(s => s.id === socket.id);
+    if (wasInQueue) {
+        liveQueue = liveQueue.filter(s => s.id !== socket.id);
+        if (liveQueue.length < 2) stopQueueCountdown();
+        broadcastQueue();
+    }
+
+    const code = socket.data.roomCode;
+    if (!code) return;
+    socket.data.roomCode = null;
+    socket.leave(code);
+
+    const room = rooms.get(code);
+    if (!room) return;
+
+    const leaving = room.players.find(p => p.id === socket.id);
+    room.players = room.players.filter(p => p.id !== socket.id);
+    room.roundAnswers.delete(socket.id);
+
+    if (room.players.length === 0) {
+        clearRoomTimers(room);
+        rooms.delete(code);
+        return;
+    }
+
+    if (room.hostId === socket.id) {
+        room.hostId = room.players[0].id;
+    }
+
+    if (leaving) {
+        io.to(code).emit('toast', `${leaving.name} opuścił(a) pokój`);
+    }
+    io.to(code).emit('roomState', publicRoomState(room));
+
+    if (room.status === 'playing' || room.status === 'reveal') {
+        if (room.players.length < 2 && room.isQuick) {
+            clearRoomTimers(room);
+            finishGame(room, 'Przeciwnik rozłączył się');
+        } else if (room.status === 'playing' && room.players.every(p => room.roundAnswers.has(p.id))) {
+            revealRound(room);
+        }
+    }
+}
+
+function startGame(room) {
+    clearRoomTimers(room);
+    room.lastActiveAt = Date.now();
+    room.questions = prepareQuestions(room.settings.category, room.settings.qCount, room.settings.format);
+    room.currentIndex = 0;
+    room.status = 'playing';
+    room.players.forEach(p => {
+        p.score = 0;
+        p.streak = 0;
+        p.maxStreak = 0;
+        p.correctCount = 0;
+        p.used5050 = false;
+    });
+    io.to(room.code).emit('gameStarted', {
+        total: room.questions.length,
+        settings: room.settings,
+        state: publicRoomState(room)
+    });
+    sendCurrentQuestion(room);
+}
+
+function sendCurrentQuestion(room) {
+    clearRoomTimers(room);
+    const q = room.questions[room.currentIndex];
+    if (!q) {
+        finishGame(room);
+        return;
+    }
+
+    room.status = 'playing';
+    room.roundAnswers = new Map();
+    room.roundStartedAt = Date.now();
+
+    const finalRound = isFinalRound(room.currentIndex, room.questions.length);
+
+    io.to(room.code).emit('questionStart', {
+        index: room.currentIndex,
+        total: room.questions.length,
+        category: q.k,
+        difficulty: q.d,
+        q: q.q,
+        o: q.o,
+        format: q.format || 'abcd',
+        timePerQ: room.settings.timePerQ,
+        isFinalRound: finalRound,
+        multiplier: finalRound ? 2 : 1,
+        state: publicRoomState(room)
+    });
+
+    // Zapas 1s na opóźnienia sieciowe
+    room.roundTimer = setTimeout(() => {
+        revealRound(room);
+    }, (room.settings.timePerQ + 1) * 1000);
+}
+
+function revealRound(room) {
+    if (room.status !== 'playing') return;
+    clearRoomTimers(room);
+    room.status = 'reveal';
+
+    const q = room.questions[room.currentIndex];
+    const results = room.players.map(p => {
+        const ans = room.roundAnswers.get(p.id);
+        return {
+            id: p.id,
+            name: p.name,
+            choice: ans ? ans.choice : -1,
+            correct: ans ? ans.correct : false,
+            pointsEarned: ans ? ans.pointsEarned : 0,
+            score: p.score,
+            streak: p.streak
+        };
+    });
+
+    const finalRound = isFinalRound(room.currentIndex, room.questions.length);
+
+    io.to(room.code).emit('roundReveal', {
+        correctIndex: q.a,
+        isFinalRound: finalRound,
+        multiplier: finalRound ? 2 : 1,
+        results,
+        state: publicRoomState(room)
+    });
+
+    room.nextTimer = setTimeout(() => {
+        room.currentIndex++;
+        if (room.currentIndex < room.questions.length) {
+            sendCurrentQuestion(room);
+        } else {
+            finishGame(room);
+        }
+    }, REVEAL_DELAY_MS);
+}
+
+function finishGame(room, reason = null) {
+    clearRoomTimers(room);
+    room.status = 'ended';
+    const ranking = [...room.players]
+        .sort((a, b) => b.score - a.score || b.correctCount - a.correctCount)
+        .map((p, idx) => ({
+            rank: idx + 1,
+            id: p.id,
+            name: p.name,
+            avatar: sanitizeAvatar(p.avatar),
+            score: p.score,
+            correctCount: p.correctCount,
+            maxStreak: p.maxStreak,
+            accuracy: room.questions.length > 0
+                ? Math.round((p.correctCount / room.questions.length) * 100)
+                : 0
+        }));
+
+    recordScoresToHallOfFame(ranking, 'online');
+
+    io.to(room.code).emit('gameEnded', {
+        ranking,
+        totalQuestions: room.questions.length,
+        reason,
+        state: publicRoomState(room)
+    });
+}
+
+io.on('connection', (socket) => {
+    // Wyślij aktualny stan kolejki i własnych pytań od razu po połączeniu
+    socket.emit('queueUpdate', {
+        count: liveQueue.length,
+        max: MAX_PLAYERS,
+        countdownSec: queueCountdownSec,
+        players: liveQueue.map(s => ({
+            id: s.id,
+            name: s.data.queueName || 'Gość',
+            avatar: sanitizeAvatar(s.data.queueAvatar)
+        }))
+    });
+    socket.emit('customQuestionsUpdated', customQuestions);
+    socket.emit('hallOfFameUpdated', hallOfFame);
+
+    socket.on('createRoom', (data, cb) => {
+        if (rooms.size >= MAX_ROOMS) {
+            if (typeof cb === 'function') cb({ ok: false, error: 'Serwer ma maksymalną liczbę pokoi — spróbuj za chwilę.' });
+            return;
+        }
+        leaveCurrentRoom(socket);
+        const room = createRoom(socket, data?.name, false, data?.avatar);
+        if (typeof cb === 'function') cb({ ok: true, code: room.code });
+        io.to(room.code).emit('roomState', publicRoomState(room));
+    });
+
+    socket.on('joinRoom', (data, cb) => {
+        const code = String(data?.code || '').trim().toUpperCase();
+        const room = rooms.get(code);
+        if (!room) {
+            if (typeof cb === 'function') cb({ ok: false, error: 'Nie znaleziono pokoju o tym kodzie.' });
+            return;
+        }
+        if (room.status !== 'lobby') {
+            if (typeof cb === 'function') cb({ ok: false, error: 'Gra w tym pokoju już trwa!' });
+            return;
+        }
+        if (room.players.length >= MAX_PLAYERS) {
+            if (typeof cb === 'function') cb({ ok: false, error: `Pokój jest pełny (maks. ${MAX_PLAYERS} osób).` });
+            return;
+        }
+
+        leaveCurrentRoom(socket);
+        room.players.push({
+            id: socket.id,
+            name: sanitizeName(data?.name),
+            avatar: sanitizeAvatar(data?.avatar),
+            score: 0,
+            streak: 0,
+            maxStreak: 0,
+            correctCount: 0,
+            used5050: false
+        });
+        room.lastActiveAt = Date.now();
+        socket.join(code);
+        socket.data.roomCode = code;
+
+        if (typeof cb === 'function') cb({ ok: true, code });
+        io.to(code).emit('roomState', publicRoomState(room));
+    });
+
+    socket.on('updateSettings', (data) => {
+        const room = rooms.get(socket.data.roomCode);
+        if (!room || room.hostId !== socket.id || room.status !== 'lobby') return;
+
+        const allowedCounts = [5, 10, 15, 20];
+        const allowedTimes = [10, 15, 20, 30, 45];
+        if (allowedCounts.includes(Number(data?.qCount))) {
+            room.settings.qCount = Number(data.qCount);
+        }
+        if (allowedTimes.includes(Number(data?.timePerQ))) {
+            room.settings.timePerQ = Number(data.timePerQ);
+        }
+        if (data?.category && KATEGORIE[data.category]) {
+            room.settings.category = data.category;
+        }
+        if (data?.format === 'pf' || data?.format === 'abcd') {
+            room.settings.format = data.format;
+        }
+        room.lastActiveAt = Date.now();
+        io.to(room.code).emit('roomState', publicRoomState(room));
+    });
+
+    socket.on('startGame', () => {
+        const room = rooms.get(socket.data.roomCode);
+        if (!room || room.hostId !== socket.id || room.status !== 'lobby') return;
+        startGame(room);
+    });
+
+    socket.on('joinQueue', (data, cb) => {
+        leaveCurrentRoom(socket);
+        socket.data.queueName = sanitizeName(data?.name);
+        socket.data.queueAvatar = sanitizeAvatar(data?.avatar);
+        liveQueue = liveQueue.filter(s => s.connected && s.id !== socket.id);
+        liveQueue.push(socket);
+
+        if (liveQueue.length >= MAX_PLAYERS) {
+            launchQueueMatch();
+            if (typeof cb === 'function') cb({ ok: true, status: 'matched' });
+            return;
+        }
+        if (liveQueue.length >= 2) {
+            startQueueCountdown();
+        } else {
+            broadcastQueue();
+        }
+        if (typeof cb === 'function') cb({ ok: true, status: 'waiting' });
+    });
+
+    socket.on('leaveQueue', () => {
+        liveQueue = liveQueue.filter(s => s.id !== socket.id);
+        if (liveQueue.length < 2) stopQueueCountdown();
+        broadcastQueue();
+    });
+
+    socket.on('forceStartQueue', () => {
+        if (!liveQueue.some(s => s.id === socket.id)) return;
+        if (liveQueue.length >= 2) {
+            launchQueueMatch();
+        }
+    });
+
+    socket.on('submitAnswer', (data) => {
+        const room = rooms.get(socket.data.roomCode);
+        if (!room || room.status !== 'playing') return;
+        if (room.roundAnswers.has(socket.id)) return;
+
+        const player = room.players.find(p => p.id === socket.id);
+        const q = room.questions[room.currentIndex];
+        if (!player || !q) return;
+
+        const rawChoice = Number(data?.choice);
+        const choice = (Number.isInteger(rawChoice) && rawChoice >= 0 && rawChoice <= 3) ? rawChoice : -1;
+        room.lastActiveAt = Date.now();
+        const elapsedSec = Math.max(0, (Date.now() - room.roundStartedAt) / 1000);
+        const timeRatio = Math.max(0, 1 - elapsedSec / room.settings.timePerQ);
+        const correct = choice === q.a;
+
+        let pointsEarned = 0;
+        const multiplier = isFinalRound(room.currentIndex, room.questions.length) ? 2 : 1;
+        if (correct) {
+            player.streak++;
+            player.maxStreak = Math.max(player.maxStreak, player.streak);
+            player.correctCount++;
+            const base = 100;
+            const speedBonus = Math.round(timeRatio * 100);
+            const streakBonus = player.streak >= 3 ? 50 : (player.streak === 2 ? 25 : 0);
+            pointsEarned = (base + speedBonus + streakBonus) * multiplier;
+            player.score += pointsEarned;
+        } else {
+            player.streak = 0;
+        }
+
+        room.roundAnswers.set(socket.id, { choice, correct, pointsEarned, multiplier });
+        socket.emit('answerAck', {
+            choice,
+            locked: true
+        });
+        io.to(room.code).emit('playerAnswered', {
+            playerId: socket.id,
+            answeredCount: room.roundAnswers.size,
+            totalPlayers: room.players.length
+        });
+
+        if (room.players.every(p => room.roundAnswers.has(p.id))) {
+            revealRound(room);
+        }
+    });
+
+    socket.on('use5050', (cb) => {
+        const room = rooms.get(socket.data.roomCode);
+        if (!room || room.status !== 'playing') return;
+        const player = room.players.find(p => p.id === socket.id);
+        const q = room.questions[room.currentIndex];
+        if (!player || !q || player.used5050 || q.format === 'pf') return;
+
+        player.used5050 = true;
+        const wrongIndices = [0, 1, 2, 3].filter(i => i !== q.a);
+        const hideIndices = fisherYatesShuffle(wrongIndices).slice(0, 2);
+        if (typeof cb === 'function') cb({ ok: true, hideIndices });
+    });
+
+    socket.on('sendReaction', (emoji) => {
+        const now = Date.now();
+        if (socket.data.lastReactionAt && now - socket.data.lastReactionAt < REACTION_COOLDOWN_MS) return;
+        socket.data.lastReactionAt = now;
+        const allowed = ['🍾', '🎉', '🔥', '😂', '😱', '👏'];
+        if (!allowed.includes(emoji)) return;
+        const room = rooms.get(socket.data.roomCode);
+        if (!room) return;
+        const player = room.players.find(p => p.id === socket.id);
+        io.to(room.code).emit('reaction', {
+            emoji,
+            name: player ? player.name : 'Gość'
+        });
+    });
+
+    socket.on('playAgain', () => {
+        const room = rooms.get(socket.data.roomCode);
+        if (!room || room.hostId !== socket.id) return;
+        clearRoomTimers(room);
+        room.status = 'lobby';
+        room.lastActiveAt = Date.now();
+        room.roundAnswers = new Map();
+        room.players.forEach(p => {
+            p.score = 0;
+            p.streak = 0;
+            p.maxStreak = 0;
+            p.correctCount = 0;
+            p.used5050 = false;
+        });
+        io.to(room.code).emit('backToLobby', publicRoomState(room));
+    });
+
+    socket.on('returnToLobby', () => {
+        const room = rooms.get(socket.data.roomCode);
+        if (!room || room.hostId !== socket.id || room.isQuick) return;
+        clearRoomTimers(room);
+        room.status = 'lobby';
+        room.lastActiveAt = Date.now();
+        room.roundAnswers = new Map();
+        room.players.forEach(p => {
+            p.score = 0;
+            p.streak = 0;
+            p.maxStreak = 0;
+            p.correctCount = 0;
+            p.used5050 = false;
+        });
+        io.to(room.code).emit('toast', 'Gospodarz wrócił do lobby');
+        io.to(room.code).emit('backToLobby', publicRoomState(room));
+    });
+
+    socket.on('leaveRoom', () => {
+        leaveCurrentRoom(socket);
+    });
+
+    socket.on('disconnect', () => {
+        leaveCurrentRoom(socket);
+    });
+});
+
+function getLocalIPs() {
+    const interfaces = os.networkInterfaces();
+    const ips = [];
+    for (const name of Object.keys(interfaces)) {
+        for (const iface of interfaces[name]) {
+            if (iface.family === 'IPv4' && !iface.internal) {
+                ips.push(iface.address);
+            }
+        }
+    }
+    return ips;
+}
+
+const PORT = process.env.PORT || 3000;
+http.listen(PORT, '0.0.0.0', () => {
+    console.log('');
+    console.log('===============================================');
+    console.log('  ✨ GOLDEN GATSBY QUIZ 2027 URUCHOMIONY ✨');
+    console.log(`  Komputer: http://localhost:${PORT}`);
+    getLocalIPs().forEach(ip => {
+        console.log(`  Telefon (ta sama sieć Wi-Fi): http://${ip}:${PORT}`);
+    });
+    console.log('===============================================');
+    console.log('');
+});
