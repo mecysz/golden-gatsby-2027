@@ -65,6 +65,13 @@ function requireAdminIfConfigured(req, res, next) {
 }
 
 app.use(express.json({ limit: '64kb' }));
+
+// Lekki endpoint health-check pod Render i darmowy ping (np. UptimeRobot) — bez rate-limitera
+app.get('/health', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).send('ok');
+});
+
 app.use('/api', apiLimiter);
 // Serwujemy WYŁĄCZNIE folder public/ — brak dostępu do server.js, *.json, package.json
 app.use(express.static(path.join(__dirname, 'public')));
