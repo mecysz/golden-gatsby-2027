@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: golden-gatsby-quiz-2027
+    name: newyearquiz
     runtime: node
     plan: free
     buildCommand: npm install
