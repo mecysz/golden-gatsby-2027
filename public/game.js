@@ -1140,7 +1140,48 @@ function showPointsPopup(text) {
     setTimeout(() => el.remove(), 1400);
 }
 
+let currentOnlineChallenge = null;
+
+function renderChallengeUI(ch) {
+    const lbl = document.getElementById('challenge-label');
+    const txt = document.getElementById('challenge-text');
+    const note = document.getElementById('challenge-note');
+    const btn = document.getElementById('btn-reroll-challenge');
+    if (!lbl || !txt || !btn) return;
+
+    if (mode === 'online' && ch) {
+        currentOnlineChallenge = ch;
+        lbl.innerText = ch.targetName
+            ? `🎲 ZADANIE DLA: ${ch.targetName.toUpperCase()}`
+            : '🎲 WYZWANIE SYLWESTROWE';
+        txt.innerText = ch.text;
+
+        const isWinner = socket && ch.winnerId === socket.id;
+        btn.classList.toggle('hidden', !isWinner);
+        if (note) {
+            note.innerText = isWinner
+                ? '👑 Jako zwycięzca możesz zmienić zadanie dla przegranego!'
+                : (ch.winnerName
+                    ? `Tylko zwycięzca (${ch.winnerName}) może zmienić to zadanie.`
+                    : 'To zadanie wylosował serwer — wszyscy widzą to samo.');
+        }
+    } else {
+        lbl.innerText = lastPlacePlayerName
+            ? `🎲 ZADANIE DLA: ${lastPlacePlayerName.toUpperCase()}`
+            : '🎲 WYZWANIE SYLWESTROWE';
+        btn.classList.remove('hidden');
+        if (note) note.innerText = '';
+    }
+}
+
 function rollPartyChallenge() {
+    if (mode === 'online') {
+        if (socket && currentOnlineChallenge && currentOnlineChallenge.winnerId === socket.id) {
+            socket.emit('rerollChallenge');
+            sfx.click();
+        }
+        return;
+    }
     let idx;
     do {
         idx = Math.floor(Math.random() * PARTY_CHALLENGES.length);
@@ -1148,12 +1189,77 @@ function rollPartyChallenge() {
     lastChallengeIdx = idx;
     const lbl = document.getElementById('challenge-label');
     const txt = document.getElementById('challenge-text');
+    const note = document.getElementById('challenge-note');
+    const btn = document.getElementById('btn-reroll-challenge');
     if (lbl) {
         lbl.innerText = lastPlacePlayerName
             ? `🎲 ZADANIE DLA: ${lastPlacePlayerName.toUpperCase()}`
             : '🎲 WYZWANIE SYLWESTROWE';
     }
     if (txt) txt.innerText = PARTY_CHALLENGES[idx];
+    if (note) note.innerText = '';
+    if (btn) btn.classList.remove('hidden');
+}
+
+// --- EFEKTOWNE ODLICZANIE 3-2-1 PRZED STARTEM KAŻDEGO TRYBU ---
+let pregameTimer = null;
+
+function cancelPregameCountdown() {
+    if (pregameTimer) {
+        clearTimeout(pregameTimer);
+        pregameTimer = null;
+    }
+    const ov = document.getElementById('pregame-overlay');
+    if (ov) ov.classList.add('hidden');
+}
+
+function runPregameCountdown(onDone) {
+    cancelPregameCountdown();
+    const ov = document.getElementById('pregame-overlay');
+    const lbl = document.getElementById('pregame-label');
+    const num = document.getElementById('pregame-num');
+    if (!ov || !lbl || !num) {
+        if (onDone) onDone();
+        return;
+    }
+
+    ov.classList.remove('hidden');
+    const steps = [
+        { text: '3', label: 'PRZYGOTUJCIE SIĘ!', go: false, wait: 850 },
+        { text: '2', label: 'JESZCZE CHWILKA…', go: false, wait: 850 },
+        { text: '1', label: 'UWAGA!', go: false, wait: 850 },
+        { text: 'START! 🥂', label: 'POWODZENIA!', go: true, wait: 850 }
+    ];
+
+    let i = 0;
+    function step() {
+        const cur = steps[i];
+        lbl.innerText = cur.label;
+        num.innerText = cur.text;
+        num.classList.toggle('is-go', cur.go);
+        num.style.animation = 'none';
+        void num.offsetWidth;
+        num.style.animation = 'pregamePop 0.65s cubic-bezier(0.2, 1.35, 0.35, 1)';
+
+        if (cur.go) {
+            sfx.fanfare();
+            launchBurst(3);
+        } else {
+            sfx.tick();
+        }
+
+        i++;
+        if (i < steps.length) {
+            pregameTimer = setTimeout(step, cur.wait);
+        } else {
+            pregameTimer = setTimeout(() => {
+                ov.classList.add('hidden');
+                pregameTimer = null;
+                if (onDone) onDone();
+            }, cur.wait);
+        }
+    }
+    step();
 }
 
 function openHallOfFame() {
@@ -1320,6 +1426,7 @@ function confirmHostReturnToLobby() {
 
 function confirmLeaveToMenu() {
     closeLeaveModal();
+    cancelPregameCountdown();
     clearInterval(timerInterval);
     clearTimeout(localNextTimer);
     localNextTimer = null;
@@ -1396,7 +1503,8 @@ function populateCategories() {
     const allPool = getAllQuestionsPool();
     const selects = [
         document.getElementById('local-category'),
-        document.getElementById('online-category')
+        document.getElementById('online-category'),
+        document.getElementById('queue-category')
     ];
     selects.forEach(sel => {
         if (!sel) return;
@@ -1713,7 +1821,12 @@ function startLocalGame() {
     document.getElementById('reactions-bar').classList.add('hidden');
     document.getElementById('btn-extra-time').classList.remove('hidden');
     showScreen('screen-quiz');
-    showLocalQuestion();
+    renderLocalScoreboard();
+    document.getElementById('question').innerText = 'Przygotujcie się…';
+    document.getElementById('options').innerHTML = '';
+    runPregameCountdown(() => {
+        showLocalQuestion();
+    });
 }
 
 function renderLocalScoreboard() {
@@ -2028,6 +2141,22 @@ function forceStartQueue() {
     }
 }
 
+function queueUpdateSettings(formatChanged = false) {
+    if (!socket || !inOnlineQueue) return;
+    const fmt = document.getElementById('queue-format').value;
+    const tSel = document.getElementById('queue-time');
+    if (formatChanged) {
+        if (fmt === 'pf') tSel.value = '10';
+        else if (tSel.value === '10') tSel.value = '20';
+    }
+    socket.emit('updateQueueSettings', {
+        format: fmt,
+        category: document.getElementById('queue-category').value,
+        qCount: Number(document.getElementById('queue-qcount').value),
+        timePerQ: Number(tSel.value)
+    });
+}
+
 function hostUpdateSettings(formatChanged = false) {
     if (!socket || !onlineState || onlineState.hostId !== socket.id) return;
     const fmt = document.getElementById('online-format').value;
@@ -2185,12 +2314,32 @@ if (socket) {
         const list = document.getElementById('queue-players-list');
         if (list) {
             list.innerHTML = '';
-            q.players.forEach(p => {
+            q.players.forEach((p, idx) => {
                 const chip = document.createElement('div');
-                chip.className = 'lobby-player-chip' + (p.id === socket.id ? ' host' : '');
-                chip.innerText = `${p.avatar || '🥂'} ${p.name}`;
+                const isLeader = (p.id === q.leaderId) || (idx === 0 && !q.leaderId);
+                chip.className = 'lobby-player-chip' + (isLeader ? ' host' : '');
+                chip.innerText = `${isLeader ? '👑 ' : ''}${p.avatar || '🥂'} ${p.name}`;
                 list.appendChild(chip);
             });
+        }
+
+        // Synchronizacja ustawień kolejki (lider kolejki może je zmieniać)
+        const isQueueLeader = socket && q.leaderId === socket.id;
+        if (q.settings) {
+            const qf = document.getElementById('queue-format');
+            const qc = document.getElementById('queue-category');
+            const qq = document.getElementById('queue-qcount');
+            const qt = document.getElementById('queue-time');
+            if (qf) { qf.value = q.settings.format || 'abcd'; qf.disabled = !isQueueLeader; }
+            if (qc) { qc.value = q.settings.category || 'all'; qc.disabled = !isQueueLeader; }
+            if (qq) { qq.value = String(q.settings.qCount || 10); qq.disabled = !isQueueLeader; }
+            if (qt) { qt.value = String(q.settings.timePerQ || 20); qt.disabled = !isQueueLeader; }
+        }
+        const leaderNote = document.getElementById('queue-leader-note');
+        if (leaderNote) {
+            leaderNote.innerText = isQueueLeader
+                ? '👑 Jesteś liderem kolejki — możesz wybrać zasady gry!'
+                : 'Zasady gry ustawia 👑 lider kolejki (widzisz je powyżej).';
         }
 
         const statusTxt = document.getElementById('queue-status-text');
@@ -2220,11 +2369,22 @@ if (socket) {
     socket.on('gameStarted', (data) => {
         gameEnded = false;
         onlineUsed5050 = false;
+        currentOnlineChallenge = null;
         mode = 'online';
         document.getElementById('reactions-bar').classList.remove('hidden');
         document.getElementById('btn-extra-time').classList.add('hidden');
         showScreen('screen-quiz');
         renderOnlineScoreboard(data.state);
+        document.getElementById('question').innerText = 'Przygotujcie się…';
+        document.getElementById('options').innerHTML = '';
+        runPregameCountdown();
+    });
+
+    socket.on('challengeUpdated', (ch) => {
+        if (mode === 'online' && ch) {
+            renderChallengeUI(ch);
+            showToast('Zwycięzca zmienił wyzwanie! 🎲');
+        }
     });
 
     socket.on('questionStart', (data) => {
@@ -2319,10 +2479,11 @@ if (socket) {
         sfx.fanfare();
         launchBurst(5);
         const isHost = data.state.hostId === socket.id;
-        renderEndScreen(data.ranking, data.totalQuestions, data.reason, isHost);
+        renderEndScreen(data.ranking, data.totalQuestions, data.reason, isHost, data.challenge || null);
     });
 
     socket.on('backToLobby', (state) => {
+        cancelPregameCountdown();
         clearInterval(timerInterval);
         closeLeaveModal();
         gameEnded = false;
@@ -2357,7 +2518,8 @@ if (socket) {
 }
 
 // --- EKRAN KOŃCOWY / PODIUM ---
-function renderEndScreen(ranking, totalQuestions, reason, canRematch) {
+function renderEndScreen(ranking, totalQuestions, reason, canRematch, syncedChallenge = null) {
+    cancelPregameCountdown();
     showScreen('screen-end');
     const medals = ['🥇', '🥈', '🥉'];
     const top = ranking[0];
@@ -2393,9 +2555,14 @@ function renderEndScreen(ranking, totalQuestions, reason, canRematch) {
         rematchBtn.innerText = 'Rewanż 🥂';
     }
 
-    // Wyzwanie sylwestrowe dla ostatniego miejsca + salwa konfetti!
+    // Wyzwanie sylwestrowe (online: zsynchronizowane z serwera, lokalnie: losowe) + salwa konfetti!
     lastPlacePlayerName = (ranking.length >= 2) ? ranking[ranking.length - 1].name : '';
-    rollPartyChallenge();
+    if (mode === 'online' && syncedChallenge) {
+        renderChallengeUI(syncedChallenge);
+    } else {
+        currentOnlineChallenge = null;
+        rollPartyChallenge();
+    }
     fwArray.push(new Firework(canvas.width * 0.25, canvas.height * 0.22, 'confetti'));
     fwArray.push(new Firework(canvas.width * 0.75, canvas.height * 0.22, 'confetti'));
 }
@@ -2410,6 +2577,7 @@ function rematch() {
 }
 
 function backToMenu() {
+    cancelPregameCountdown();
     clearInterval(timerInterval);
     clearTimeout(localNextTimer);
     localNextTimer = null;

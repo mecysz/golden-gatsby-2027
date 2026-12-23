@@ -277,23 +277,73 @@ app.delete('/api/hall-of-fame', writeLimiter, requireAdminIfConfigured, (req, re
 
 const MAX_PLAYERS = 8;
 const QUEUE_COUNTDOWN_SEC = 10;
+const PREGAME_COUNTDOWN_MS = 3500;
 const REVEAL_DELAY_MS = 2800;
+
+const PARTY_CHALLENGES = [
+    'Wygłoś 10-sekundowy, bardzo patetyczny toast za rok 2027! 🥂',
+    'Powiedz 1 kompletnie szalone postanowienie noworoczne!',
+    'Zrób grupowe selfie całej ekipy z najdziwniejszą miną!',
+    'Wymień 3 najlepsze rzeczy, które wydarzyły się w 2026 roku!',
+    'Zatańcz przez 5 sekund jak na gali u Wielkiego Gatsby’ego!',
+    'Powiedz komplement osobie siedzącej najbliżej Ciebie!',
+    'Zaśpiewaj refren swojej ulubionej piosenki imprezowej!',
+    'Wymyśl nowe hasło motywacyjne dla ekipy na 2027 rok!',
+    'Zaproponuj kolejkę pytań lub kategorię do następnej rundy!',
+    'Opowiedz swoją najzabawniejszą krótką wpadkę z minionego roku!',
+    'Wymień 5 słów kojarzących się z Sylwestrem w 5 sekund!',
+    'Przybij piątkę lub stuknij się szklanką z każdym w pokoju!',
+    'Przepowiedz jedną śmieszną rzecz, która wydarzy się w 2027!',
+    'Pokaż swoją najlepszą pozę na okładkę magazynu!'
+];
+
+function pickChallenge(excludeIdx = -1) {
+    let idx;
+    do {
+        idx = Math.floor(Math.random() * PARTY_CHALLENGES.length);
+    } while (PARTY_CHALLENGES.length > 1 && idx === excludeIdx);
+    return { idx, text: PARTY_CHALLENGES[idx] };
+}
+
 const rooms = new Map();
 let liveQueue = [];
+let queueSettings = {
+    format: 'abcd',
+    category: 'all',
+    qCount: 10,
+    timePerQ: 20
+};
 let queueCountdownTimer = null;
 let queueCountdownSec = 0;
 
-function broadcastQueue() {
-    io.emit('queueUpdate', {
+function sanitizeSettings(input, base) {
+    const out = { ...base };
+    const allowedCounts = [5, 10, 15, 20];
+    const allowedTimes = [10, 15, 20, 30, 45];
+    if (allowedCounts.includes(Number(input?.qCount))) out.qCount = Number(input.qCount);
+    if (allowedTimes.includes(Number(input?.timePerQ))) out.timePerQ = Number(input.timePerQ);
+    if (input?.category && KATEGORIE[input.category]) out.category = input.category;
+    if (input?.format === 'pf' || input?.format === 'abcd') out.format = input.format;
+    return out;
+}
+
+function getQueuePayload() {
+    return {
         count: liveQueue.length,
         max: MAX_PLAYERS,
         countdownSec: queueCountdownSec,
+        leaderId: liveQueue[0]?.id || null,
+        settings: queueSettings,
         players: liveQueue.map(s => ({
             id: s.id,
             name: s.data.queueName || 'Gość',
             avatar: sanitizeAvatar(s.data.queueAvatar)
         }))
-    });
+    };
+}
+
+function broadcastQueue() {
+    io.emit('queueUpdate', getQueuePayload());
 }
 
 function stopQueueCountdown() {
@@ -315,7 +365,7 @@ function launchQueueMatch() {
     const batch = liveQueue.splice(0, MAX_PLAYERS);
     const first = batch[0];
     const room = createRoom(first, first.data.queueName, true, first.data.queueAvatar);
-    room.settings = { qCount: 10, category: 'all', timePerQ: 20 };
+    room.settings = { ...queueSettings };
 
     for (let i = 1; i < batch.length; i++) {
         const s = batch[i];
@@ -576,9 +626,12 @@ function startGame(room) {
     io.to(room.code).emit('gameStarted', {
         total: room.questions.length,
         settings: room.settings,
+        countdownMs: PREGAME_COUNTDOWN_MS,
         state: publicRoomState(room)
     });
-    sendCurrentQuestion(room);
+    room.nextTimer = setTimeout(() => {
+        sendCurrentQuestion(room);
+    }, PREGAME_COUNTDOWN_MS);
 }
 
 function sendCurrentQuestion(room) {
@@ -674,26 +727,32 @@ function finishGame(room, reason = null) {
 
     recordScoresToHallOfFame(ranking, 'online');
 
+    // Jedno wspólne wyzwanie losowane po stronie serwera — zmieniać może je TYLKO zwycięzca!
+    const picked = pickChallenge();
+    const isTie = ranking.length >= 2 && ranking[0].score === ranking[1].score;
+    const winner = ranking[0] || null;
+    const loser = ranking.length >= 2 ? ranking[ranking.length - 1] : null;
+    room.currentChallenge = {
+        idx: picked.idx,
+        text: picked.text,
+        targetName: loser ? loser.name : '',
+        winnerId: winner ? winner.id : room.hostId,
+        winnerName: winner ? winner.name : '',
+        isTie
+    };
+
     io.to(room.code).emit('gameEnded', {
         ranking,
         totalQuestions: room.questions.length,
         reason,
+        challenge: room.currentChallenge,
         state: publicRoomState(room)
     });
 }
 
 io.on('connection', (socket) => {
     // Wyślij aktualny stan kolejki i własnych pytań od razu po połączeniu
-    socket.emit('queueUpdate', {
-        count: liveQueue.length,
-        max: MAX_PLAYERS,
-        countdownSec: queueCountdownSec,
-        players: liveQueue.map(s => ({
-            id: s.id,
-            name: s.data.queueName || 'Gość',
-            avatar: sanitizeAvatar(s.data.queueAvatar)
-        }))
-    });
+    socket.emit('queueUpdate', getQueuePayload());
     socket.emit('customQuestionsUpdated', customQuestions);
     socket.emit('hallOfFameUpdated', hallOfFame);
 
@@ -746,23 +805,27 @@ io.on('connection', (socket) => {
     socket.on('updateSettings', (data) => {
         const room = rooms.get(socket.data.roomCode);
         if (!room || room.hostId !== socket.id || room.status !== 'lobby') return;
-
-        const allowedCounts = [5, 10, 15, 20];
-        const allowedTimes = [10, 15, 20, 30, 45];
-        if (allowedCounts.includes(Number(data?.qCount))) {
-            room.settings.qCount = Number(data.qCount);
-        }
-        if (allowedTimes.includes(Number(data?.timePerQ))) {
-            room.settings.timePerQ = Number(data.timePerQ);
-        }
-        if (data?.category && KATEGORIE[data.category]) {
-            room.settings.category = data.category;
-        }
-        if (data?.format === 'pf' || data?.format === 'abcd') {
-            room.settings.format = data.format;
-        }
+        room.settings = sanitizeSettings(data, room.settings);
         room.lastActiveAt = Date.now();
         io.to(room.code).emit('roomState', publicRoomState(room));
+    });
+
+    socket.on('updateQueueSettings', (data) => {
+        // Ustawienia kolejki zmienia pierwszy gracz w kolejce (lider)
+        if (!liveQueue.length || liveQueue[0].id !== socket.id) return;
+        queueSettings = sanitizeSettings(data, queueSettings);
+        broadcastQueue();
+    });
+
+    socket.on('rerollChallenge', () => {
+        const room = rooms.get(socket.data.roomCode);
+        if (!room || room.status !== 'ended' || !room.currentChallenge) return;
+        // Wyzwanie (karę) dla przegranego może zmienić TYLKO zwycięzca!
+        if (room.currentChallenge.winnerId !== socket.id) return;
+        const picked = pickChallenge(room.currentChallenge.idx);
+        room.currentChallenge.idx = picked.idx;
+        room.currentChallenge.text = picked.text;
+        io.to(room.code).emit('challengeUpdated', room.currentChallenge);
     });
 
     socket.on('startGame', () => {

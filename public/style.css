@@ -1308,6 +1308,82 @@ h1.hero-year {
     color: var(--text-main);
 }
 
+.challenge-note {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    margin-top: 6px;
+}
+
+.queue-leader-note {
+    font-size: 0.75rem;
+    color: var(--gold-2);
+    margin-top: 8px;
+    font-weight: 600;
+}
+
+/* --- ODLICZANIE 3-2-1 PRZED STARTEM --- */
+.pregame-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 115;
+    background: radial-gradient(circle at center, rgba(28, 22, 8, 0.86), rgba(4, 4, 6, 0.94));
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.pregame-label {
+    font-family: 'Cinzel Decorative', serif;
+    color: var(--gold-2);
+    letter-spacing: 5px;
+    font-size: clamp(0.95rem, 3.2vw, 1.35rem);
+    margin-bottom: 18px;
+    text-shadow: 0 0 18px rgba(252, 246, 186, 0.55);
+}
+
+.pregame-ring {
+    width: clamp(160px, 38vw, 220px);
+    height: clamp(160px, 38vw, 220px);
+    margin: 0 auto;
+    border-radius: 50%;
+    border: 3px solid rgba(252, 246, 186, 0.75);
+    box-shadow: 0 0 42px rgba(212, 175, 55, 0.55), inset 0 0 32px rgba(212, 175, 55, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: pregameRingPulse 1s ease-in-out infinite;
+}
+
+@keyframes pregameRingPulse {
+    0% { transform: scale(0.94); opacity: 0.78; }
+    50% { transform: scale(1.04); opacity: 1; }
+    100% { transform: scale(0.94); opacity: 0.78; }
+}
+
+.pregame-num {
+    font-family: 'Cinzel Decorative', serif;
+    background: var(--gold-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-size: clamp(3.6rem, 14vw, 6.2rem);
+    font-weight: 900;
+    line-height: 1;
+    animation: pregamePop 0.65s cubic-bezier(0.2, 1.35, 0.35, 1);
+}
+
+.pregame-num.is-go {
+    font-size: clamp(1.9rem, 7vw, 2.8rem);
+}
+
+@keyframes pregamePop {
+    0% { transform: scale(1.75); opacity: 0; }
+    45% { transform: scale(0.95); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
 .points-pop {
     position: fixed;
     left: 50%;
