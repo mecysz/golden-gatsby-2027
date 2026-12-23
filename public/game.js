@@ -14,10 +14,16 @@ function ensureAudio() {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (Ctx) audioCtx = new Ctx();
     }
-    if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume().catch(() => {});
-    }
     music.initMaster();
+    if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().then(() => {
+            if (!isMusicMuted && !music.timer) {
+                music.play(music.currentTrack || 'lobby');
+            }
+        }).catch(() => {});
+    } else if (audioCtx && audioCtx.state === 'running' && !isMusicMuted && !music.timer) {
+        music.play(music.currentTrack || 'lobby');
+    }
 }
 
 function updateMuteUI() {
@@ -83,8 +89,7 @@ const music = {
         this.masterGain.channelCountMode = 'explicit';
         this.masterGain.channelInterpretation = 'speakers';
 
-        // Gwarantowany sygnał dual-mono/stereo na oba kanały
-        const merger = audioCtx.createChannelMerger(2);
+        // Tor stereo (L+R) + kompresor
         this.bus = audioCtx.createGain();
         this.bus.gain.value = 1;
         this.bus.channelCount = 2;
@@ -93,9 +98,7 @@ const music = {
 
         this.bus.connect(comp);
         comp.connect(this.masterGain);
-        this.masterGain.connect(merger, 0, 0);
-        this.masterGain.connect(merger, 0, 1);
-        merger.connect(audioCtx.destination);
+        this.masterGain.connect(audioCtx.destination);
 
         // Krótki pogłos klubowy / balowy (stereo impulse response)
         try {
@@ -372,13 +375,17 @@ const music = {
     }
 };
 
-// Uruchom muzykę lobby po pierwszym kliknięciu/dotknięciu
+// Uruchom muzykę lobby po pierwszym kliknięciu/dotknięciu (działa też gdy audioCtx.resume() jest async)
 document.addEventListener('pointerdown', () => {
-    ensureAudio();
     if (!isMusicMuted && !music.timer) {
-        music.play(music.currentTrack || 'lobby');
+        ensureAudio();
     }
-}, { once: true });
+});
+document.addEventListener('keydown', () => {
+    if (!isMusicMuted && !music.timer) {
+        ensureAudio();
+    }
+});
 
 function playTone(freq, duration = 0.14, type = 'triangle', gainVal = 0.1, delay = 0) {
     if (isMuted) return;
@@ -420,12 +427,27 @@ const sfx = {
     },
     crackle() {
         if (isMuted) return;
-        ensureAudio();
-        if (!audioCtx || audioCtx.state !== 'running') return;
-        const pops = 3 + Math.floor(Math.random() * 3);
+        if (!audioCtx || audioCtx.state !== 'running' || !music.noiseBuffer) return;
+        // Realistyczne, miękkie trzaski szumowe (bez wysokich pisków sawtooth!)
+        const pops = 2 + Math.floor(Math.random() * 3);
+        const dest = music.bus || audioCtx.destination;
         for (let i = 0; i < pops; i++) {
-            const delay = Math.random() * 0.22;
-            playTone(1900 + Math.random() * 1400, 0.022, 'sawtooth', 0.018, delay);
+            const start = audioCtx.currentTime + Math.random() * 0.28;
+            const src = audioCtx.createBufferSource();
+            src.buffer = music.noiseBuffer;
+            const bp = audioCtx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.value = 3200 + Math.random() * 2400;
+            bp.Q.value = 2.4;
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.0001, start);
+            gain.gain.linearRampToValueAtTime(0.022, start + 0.004);
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.032 + Math.random() * 0.025);
+            src.connect(bp);
+            bp.connect(gain);
+            gain.connect(dest);
+            src.start(start);
+            src.stop(start + 0.07);
         }
     },
     lastBoomAt: 0,
