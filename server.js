@@ -80,7 +80,7 @@ const CUSTOM_FILE = path.join(__dirname, 'custom_questions.json');
 const HOF_FILE = path.join(__dirname, 'hall_of_fame.json');
 const MAX_HOF_ENTRIES = 10;
 const ALLOWED_AVATARS = [
-    '🥂', '👑', '🪩', '😎', '🔥', '💎',
+    '🥂', '👑', '🪩', '😎', '🔥', '💎', '🎆', '🎇', '🧨',
     '🤠', '🧙', '🥷', '🤖', '👽', '🧛', '🦸', '🧚', '🧜', '🤡',
     '🦊', '🐼', '🐸', '🦁'
 ];
