@@ -100,14 +100,15 @@
             <input type="text" id="online-name" class="input-gold" maxlength="18" placeholder="Np. Marek" oninput="onOnlineInput()">
 
             <div class="queue-promo">
-                <div class="queue-live-dot" id="queue-live-badge">⚪ W kolejce: 0 graczy</div>
-                <button class="btn-gold" id="btn-join-queue" onclick="joinOnlineQueue()" style="width: 100%;" disabled>⚡ Dołącz do kolejki (bez kodu)</button>
+                <div class="queue-live-dot" id="public-rooms-badge">⚪ Otwarte pokoje: 0</div>
+                <div class="public-rooms-list" id="public-rooms-list"></div>
+                <button class="btn-gold" id="btn-create-public-room" onclick="createOnlineRoom(true)" style="width: 100%;" disabled>⚡ Stwórz otwarty pokój (bez kodu)</button>
             </div>
 
-            <div class="or-divider"><span>lub prywatny pokój ze znajomymi</span></div>
+            <div class="or-divider"><span>lub prywatny pokój na kod</span></div>
 
             <div class="btn-row" style="margin-top: 8px;">
-                <button class="btn-outline" id="btn-create-room" onclick="createOnlineRoom()" disabled>Stwórz pokój (2–8)</button>
+                <button class="btn-outline" id="btn-create-room" onclick="createOnlineRoom(false)" disabled>🔒 Stwórz prywatny pokój</button>
             </div>
 
             <div class="join-code-row">
@@ -120,62 +121,9 @@
         <div id="status-msg"></div>
     </div>
 
-    <!-- KOLEJKA ONLINE -->
-    <div class="gold-card hidden" id="screen-queue">
-        <p class="subtitle" style="margin-bottom: 6px;">Kolejka online</p>
-        <div class="queue-spinner-wrap">
-            <div class="queue-pulse"></div>
-            <div class="queue-count-big" id="queue-count-display">1 / 8</div>
-        </div>
-        <div class="queue-status-text" id="queue-status-text">Czekamy na innych graczy…</div>
-        <div class="queue-countdown hidden" id="queue-countdown">Start za 10s</div>
-
-        <span class="field-label">Gracze w kolejce</span>
-        <div class="lobby-players" id="queue-players-list"></div>
-
-        <div class="settings-grid" id="queue-settings" style="margin-top: 10px;">
-            <div>
-                <span class="field-label">Format gry</span>
-                <select id="queue-format" class="select-gold" onchange="queueUpdateSettings(true)">
-                    <option value="abcd" selected>🎯 Quiz (A/B/C/D)</option>
-                    <option value="pf">⚡ Prawda / Fałsz (10s)</option>
-                </select>
-            </div>
-            <div>
-                <span class="field-label">Kategoria</span>
-                <select id="queue-category" class="select-gold" onchange="queueUpdateSettings()"></select>
-            </div>
-            <div>
-                <span class="field-label">Liczba pytań</span>
-                <select id="queue-qcount" class="select-gold" onchange="queueUpdateSettings()">
-                    <option value="5">5 pytań</option>
-                    <option value="10" selected>10 pytań</option>
-                    <option value="15">15 pytań</option>
-                    <option value="20">20 pytań</option>
-                </select>
-            </div>
-            <div>
-                <span class="field-label">Czas na pytanie</span>
-                <select id="queue-time" class="select-gold" onchange="queueUpdateSettings()">
-                    <option value="10">10 sek.</option>
-                    <option value="15">15 sek.</option>
-                    <option value="20" selected>20 sek.</option>
-                    <option value="30">30 sek.</option>
-                    <option value="45">45 sek.</option>
-                </select>
-            </div>
-        </div>
-        <div id="queue-leader-note" class="queue-leader-note"></div>
-
-        <div class="btn-row">
-            <button class="btn-gold hidden" id="btn-queue-force-start" onclick="forceStartQueue()">Start teraz! 🥂</button>
-            <button class="btn-outline" onclick="leaveOnlineQueue()">Wyjdź z kolejki</button>
-        </div>
-    </div>
-
-    <!-- LOBBY ONLINE -->
+    <!-- LOBBY ONLINE (OTWARTE I PRYWATNE) -->
     <div class="gold-card hidden" id="screen-lobby">
-        <p class="subtitle" style="margin-bottom: 6px;">Pokój imprezowy</p>
+        <p class="subtitle" id="lobby-type-label" style="margin-bottom: 6px;">Pokój imprezowy</p>
         <div class="code-showcase">
             <div class="lobby-share-grid">
                 <div class="lobby-share-info">

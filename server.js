@@ -306,15 +306,6 @@ function pickChallenge(excludeIdx = -1) {
 }
 
 const rooms = new Map();
-let liveQueue = [];
-let queueSettings = {
-    format: 'abcd',
-    category: 'all',
-    qCount: 10,
-    timePerQ: 20
-};
-let queueCountdownTimer = null;
-let queueCountdownSec = 0;
 
 function sanitizeSettings(input, base) {
     const out = { ...base };
@@ -327,65 +318,25 @@ function sanitizeSettings(input, base) {
     return out;
 }
 
-function getQueuePayload() {
-    return {
-        count: liveQueue.length,
-        max: MAX_PLAYERS,
-        countdownSec: queueCountdownSec,
-        leaderId: liveQueue[0]?.id || null,
-        settings: queueSettings,
-        players: liveQueue.map(s => ({
-            id: s.id,
-            name: s.data.queueName || 'Gość',
-            avatar: sanitizeAvatar(s.data.queueAvatar)
-        }))
-    };
-}
-
-function broadcastQueue() {
-    io.emit('queueUpdate', getQueuePayload());
-}
-
-function stopQueueCountdown() {
-    if (queueCountdownTimer) {
-        clearInterval(queueCountdownTimer);
-        queueCountdownTimer = null;
-    }
-    queueCountdownSec = 0;
-}
-
-function launchQueueMatch() {
-    stopQueueCountdown();
-    liveQueue = liveQueue.filter(s => s.connected);
-    if (liveQueue.length < 2) {
-        broadcastQueue();
-        return;
-    }
-
-    const batch = liveQueue.splice(0, MAX_PLAYERS);
-    const first = batch[0];
-    const room = createRoom(first, first.data.queueName, true, first.data.queueAvatar);
-    room.settings = { ...queueSettings };
-
-    for (let i = 1; i < batch.length; i++) {
-        const s = batch[i];
-        room.players.push({
-            id: s.id,
-            name: sanitizeName(s.data.queueName),
-            avatar: sanitizeAvatar(s.data.queueAvatar),
-            score: 0,
-            streak: 0,
-            maxStreak: 0,
-            correctCount: 0,
-            used5050: false
+function getPublicRoomsList() {
+    const list = [];
+    for (const room of rooms.values()) {
+        if (!room.isPublic || room.status !== 'lobby' || room.players.length >= MAX_PLAYERS) continue;
+        const host = room.players.find(p => p.id === room.hostId) || room.players[0];
+        list.push({
+            code: room.code,
+            hostName: host ? host.name : 'Gospodarz',
+            hostAvatar: host ? sanitizeAvatar(host.avatar) : '🥂',
+            count: room.players.length,
+            max: MAX_PLAYERS,
+            settings: room.settings
         });
-        s.join(room.code);
-        s.data.roomCode = room.code;
     }
+    return list;
+}
 
-    io.to(room.code).emit('queueMatched', { code: room.code });
-    broadcastQueue();
-    startGame(room);
+function broadcastPublicRooms() {
+    io.emit('publicRoomsUpdate', getPublicRoomsList());
 }
 
 function startQueueCountdown() {
@@ -475,6 +426,7 @@ function publicRoomState(room) {
         hostId: room.hostId,
         status: room.status,
         isQuick: !!room.isQuick,
+        isPublic: !!room.isPublic,
         settings: room.settings,
         players: room.players.map(p => ({
             id: p.id,
@@ -501,13 +453,14 @@ function clearRoomTimers(room) {
     }
 }
 
-function createRoom(hostSocket, hostName, isQuick = false, hostAvatar = '🥂') {
+function createRoom(hostSocket, hostName, isQuick = false, hostAvatar = '🥂', isPublic = false) {
     const code = generateRoomCode();
     const room = {
         code,
         hostId: hostSocket.id,
         status: 'lobby', // lobby | playing | reveal | ended
         isQuick,
+        isPublic: !!isPublic,
         lastActiveAt: Date.now(),
         settings: {
             qCount: 10,
@@ -551,24 +504,19 @@ function sanitizeName(name) {
 // Automatyczne sprzątanie nieaktywnych lobby (> 30 min)
 setInterval(() => {
     const now = Date.now();
+    let changedPublic = false;
     for (const [code, room] of rooms.entries()) {
         if (room.status === 'lobby' && now - (room.lastActiveAt || now) > ROOM_IDLE_MS) {
             clearRoomTimers(room);
             io.to(code).emit('toast', 'Pokój został zamknięty z powodu bezczynności.');
+            if (room.isPublic) changedPublic = true;
             rooms.delete(code);
         }
     }
+    if (changedPublic) broadcastPublicRooms();
 }, 5 * 60 * 1000).unref();
 
 function leaveCurrentRoom(socket) {
-    // Usuń z kolejki online
-    const wasInQueue = liveQueue.some(s => s.id === socket.id);
-    if (wasInQueue) {
-        liveQueue = liveQueue.filter(s => s.id !== socket.id);
-        if (liveQueue.length < 2) stopQueueCountdown();
-        broadcastQueue();
-    }
-
     const code = socket.data.roomCode;
     if (!code) return;
     socket.data.roomCode = null;
@@ -584,6 +532,7 @@ function leaveCurrentRoom(socket) {
     if (room.players.length === 0) {
         clearRoomTimers(room);
         rooms.delete(code);
+        if (room.isPublic) broadcastPublicRooms();
         return;
     }
 
@@ -595,6 +544,7 @@ function leaveCurrentRoom(socket) {
         io.to(code).emit('toast', `${leaving.name} opuścił(a) pokój`);
     }
     io.to(code).emit('roomState', publicRoomState(room));
+    if (room.isPublic) broadcastPublicRooms();
 
     if (room.status === 'playing' || room.status === 'reveal') {
         if (room.players.length < 2 && room.isQuick) {
@@ -625,6 +575,7 @@ function startGame(room) {
         countdownMs: PREGAME_COUNTDOWN_MS,
         state: publicRoomState(room)
     });
+    if (room.isPublic) broadcastPublicRooms();
     room.nextTimer = setTimeout(() => {
         sendCurrentQuestion(room);
     }, PREGAME_COUNTDOWN_MS);
@@ -748,8 +699,8 @@ function finishGame(room, reason = null) {
 }
 
 io.on('connection', (socket) => {
-    // Wyślij aktualny stan kolejki i własnych pytań od razu po połączeniu
-    socket.emit('queueUpdate', getQueuePayload());
+    // Wyślij aktualną listę otwartych pokojów i własnych pytań od razu po połączeniu
+    socket.emit('publicRoomsUpdate', getPublicRoomsList());
     socket.emit('customQuestionsUpdated', customQuestions);
     socket.emit('hallOfFameUpdated', hallOfFame);
 
@@ -759,9 +710,11 @@ io.on('connection', (socket) => {
             return;
         }
         leaveCurrentRoom(socket);
-        const room = createRoom(socket, data?.name, false, data?.avatar);
+        const isPublic = Boolean(data?.isPublic);
+        const room = createRoom(socket, data?.name, false, data?.avatar, isPublic);
         if (typeof cb === 'function') cb({ ok: true, code: room.code });
         io.to(room.code).emit('roomState', publicRoomState(room));
+        if (isPublic) broadcastPublicRooms();
     });
 
     socket.on('joinRoom', (data, cb) => {
@@ -797,6 +750,7 @@ io.on('connection', (socket) => {
 
         if (typeof cb === 'function') cb({ ok: true, code });
         io.to(code).emit('roomState', publicRoomState(room));
+        if (room.isPublic) broadcastPublicRooms();
     });
 
     socket.on('updateSettings', (data) => {
@@ -805,13 +759,7 @@ io.on('connection', (socket) => {
         room.settings = sanitizeSettings(data, room.settings);
         room.lastActiveAt = Date.now();
         io.to(room.code).emit('roomState', publicRoomState(room));
-    });
-
-    socket.on('updateQueueSettings', (data) => {
-        // Ustawienia kolejki zmienia pierwszy gracz w kolejce (lider)
-        if (!liveQueue.length || liveQueue[0].id !== socket.id) return;
-        queueSettings = sanitizeSettings(data, queueSettings);
-        broadcastQueue();
+        if (room.isPublic) broadcastPublicRooms();
     });
 
     socket.on('rerollChallenge', () => {
@@ -829,36 +777,6 @@ io.on('connection', (socket) => {
         const room = rooms.get(socket.data.roomCode);
         if (!room || room.hostId !== socket.id || room.status !== 'lobby') return;
         startGame(room);
-    });
-
-    socket.on('joinQueue', (data, cb) => {
-        leaveCurrentRoom(socket);
-        socket.data.queueName = sanitizeName(data?.name);
-        socket.data.queueAvatar = sanitizeAvatar(data?.avatar);
-        liveQueue = liveQueue.filter(s => s.connected && s.id !== socket.id);
-        liveQueue.push(socket);
-
-        if (liveQueue.length >= MAX_PLAYERS) {
-            launchQueueMatch();
-            if (typeof cb === 'function') cb({ ok: true, status: 'matched' });
-            return;
-        }
-        broadcastQueue();
-        if (typeof cb === 'function') cb({ ok: true, status: 'waiting' });
-    });
-
-    socket.on('leaveQueue', () => {
-        liveQueue = liveQueue.filter(s => s.id !== socket.id);
-        stopQueueCountdown();
-        broadcastQueue();
-    });
-
-    socket.on('forceStartQueue', () => {
-        // Grę z kolejki uruchamia wyłącznie lider kolejki (pierwszy gracz), gdy są min. 2 osoby
-        if (!liveQueue.length || liveQueue[0].id !== socket.id) return;
-        if (liveQueue.length >= 2) {
-            launchQueueMatch();
-        }
     });
 
     socket.on('submitAnswer', (data) => {
@@ -951,11 +869,12 @@ io.on('connection', (socket) => {
             p.used5050 = false;
         });
         io.to(room.code).emit('backToLobby', publicRoomState(room));
+        if (room.isPublic) broadcastPublicRooms();
     });
 
     socket.on('returnToLobby', () => {
         const room = rooms.get(socket.data.roomCode);
-        if (!room || room.hostId !== socket.id || room.isQuick) return;
+        if (!room || room.hostId !== socket.id) return;
         clearRoomTimers(room);
         room.status = 'lobby';
         room.lastActiveAt = Date.now();
@@ -969,6 +888,7 @@ io.on('connection', (socket) => {
         });
         io.to(room.code).emit('toast', 'Gospodarz wrócił do lobby');
         io.to(room.code).emit('backToLobby', publicRoomState(room));
+        if (room.isPublic) broadcastPublicRooms();
     });
 
     socket.on('leaveRoom', () => {

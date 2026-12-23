@@ -1441,8 +1441,9 @@ function confirmLeaveToMenu() {
 }
 
 function showScreen(id) {
-    ['screen-start', 'screen-queue', 'screen-lobby', 'screen-quiz', 'screen-end'].forEach(s => {
-        document.getElementById(s).classList.toggle('hidden', s !== id);
+    ['screen-start', 'screen-lobby', 'screen-quiz', 'screen-end'].forEach(s => {
+        const el = document.getElementById(s);
+        if (el) el.classList.toggle('hidden', s !== id);
     });
     const badge = document.getElementById('room-badge');
     if (onlineRoomCode && (id === 'screen-lobby' || id === 'screen-quiz' || id === 'screen-end')) {
@@ -1503,8 +1504,7 @@ function populateCategories() {
     const allPool = getAllQuestionsPool();
     const selects = [
         document.getElementById('local-category'),
-        document.getElementById('online-category'),
-        document.getElementById('queue-category')
+        document.getElementById('online-category')
     ];
     selects.forEach(sel => {
         if (!sel) return;
@@ -1716,13 +1716,65 @@ function addLocalPlayer() {
     renderLocalPlayersInputs();
 }
 
+let publicRoomsCache = [];
+
 function onOnlineInput() {
     const nameOk = document.getElementById('online-name').value.trim().length >= 2;
     const codeVal = document.getElementById('join-code-input').value.trim().toUpperCase();
     document.getElementById('join-code-input').value = codeVal;
-    document.getElementById('btn-join-queue').disabled = !nameOk;
+    const pubBtn = document.getElementById('btn-create-public-room');
+    if (pubBtn) pubBtn.disabled = !nameOk;
     document.getElementById('btn-create-room').disabled = !nameOk;
     document.getElementById('btn-join-room').disabled = !(nameOk && codeVal.length === 4);
+    renderPublicRooms(publicRoomsCache);
+}
+
+function renderPublicRooms(list) {
+    publicRoomsCache = Array.isArray(list) ? list : [];
+    const badge = document.getElementById('public-rooms-badge');
+    const wrap = document.getElementById('public-rooms-list');
+    const createBtn = document.getElementById('btn-create-public-room');
+    const nameInput = document.getElementById('online-name');
+    const nameOk = nameInput ? nameInput.value.trim().length >= 2 : false;
+
+    if (badge) {
+        const dot = publicRoomsCache.length > 0 ? '🟢' : '⚪';
+        badge.innerText = `${dot} Otwarte pokoje: ${publicRoomsCache.length}`;
+    }
+    if (createBtn) {
+        createBtn.innerText = publicRoomsCache.length > 0
+            ? '+ Stwórz własny otwarty pokój'
+            : '⚡ Stwórz otwarty pokój (bez kodu)';
+    }
+    if (!wrap) return;
+    wrap.innerHTML = '';
+
+    if (publicRoomsCache.length === 0) {
+        wrap.innerHTML = '<div class="public-room-empty">Brak otwartych pokojów — stwórz pierwszy!</div>';
+        return;
+    }
+
+    publicRoomsCache.forEach(room => {
+        const row = document.createElement('div');
+        row.className = 'public-room-item';
+        const fmt = room.settings?.format === 'pf' ? '⚡ P/F' : '🎯 ABCD';
+        const catObj = KATEGORIE[room.settings?.category] || KATEGORIE.all;
+        const qCount = room.settings?.qCount || 10;
+        const t = room.settings?.timePerQ || 20;
+        row.innerHTML = `
+            <div>
+                <div class="public-room-host">👑 ${escapeHtml(room.hostAvatar || '🥂')} ${escapeHtml(room.hostName)}</div>
+                <div class="public-room-meta">${fmt} • ${catObj.ikona} ${escapeHtml(catObj.nazwa)} • ${qCount} pyt. • ${t}s</div>
+            </div>
+            <div class="public-room-right">
+                <span class="public-room-count">${room.count}/${room.max}</span>
+                <button class="public-join-btn" ${nameOk ? '' : 'disabled'}>Dołącz</button>
+            </div>
+        `;
+        const joinBtn = row.querySelector('.public-join-btn');
+        joinBtn.onclick = () => joinPublicRoom(room.code);
+        wrap.appendChild(row);
+    });
 }
 
 function onLocalFormatChange() {
@@ -2079,19 +2131,40 @@ function saveOnlineName() {
     return val;
 }
 
-function createOnlineRoom() {
+function createOnlineRoom(isPublic = false) {
     if (!socket) return setStatus('Brak połączenia z serwerem.', true);
     ensureAudio();
     const name = saveOnlineName();
-    setStatus('Tworzenie pokoju...');
-    socket.emit('createRoom', { name, avatar: selectedAvatar }, (res) => {
+    setStatus(isPublic ? 'Tworzenie otwartego pokoju...' : 'Tworzenie prywatnego pokoju...');
+    socket.emit('createRoom', { name, avatar: selectedAvatar, isPublic: !!isPublic }, (res) => {
         if (res && res.ok) {
             onlineRoomCode = res.code;
             mode = 'online';
             setStatus('');
             showScreen('screen-lobby');
         } else {
-            setStatus('Nie udało się utworzyć pokoju.', true);
+            setStatus(res?.error || 'Nie udało się utworzyć pokoju.', true);
+        }
+    });
+}
+
+function joinPublicRoom(code) {
+    if (!socket) return setStatus('Brak połączenia z serwerem.', true);
+    ensureAudio();
+    const name = saveOnlineName();
+    if (name.length < 2) {
+        setStatus('Najpierw wpisz swoje imię (min. 2 znaki)!', true);
+        return;
+    }
+    setStatus('Dołączanie do pokoju...');
+    socket.emit('joinRoom', { name, code, avatar: selectedAvatar }, (res) => {
+        if (res && res.ok) {
+            onlineRoomCode = res.code;
+            mode = 'online';
+            setStatus('');
+            showScreen('screen-lobby');
+        } else {
+            setStatus(res?.error || 'Nie udało się dołączyć.', true);
         }
     });
 }
@@ -2111,49 +2184,6 @@ function joinOnlineRoom() {
         } else {
             setStatus(res?.error || 'Nie udało się dołączyć.', true);
         }
-    });
-}
-
-function joinOnlineQueue() {
-    if (!socket) return setStatus('Brak połączenia z serwerem.', true);
-    ensureAudio();
-    const name = saveOnlineName();
-    inOnlineQueue = true;
-    mode = 'online';
-    setStatus('');
-    socket.emit('joinQueue', { name, avatar: selectedAvatar }, (res) => {
-        if (res && res.ok && res.status === 'waiting') {
-            showScreen('screen-queue');
-        }
-    });
-}
-
-function leaveOnlineQueue() {
-    if (socket) socket.emit('leaveQueue');
-    inOnlineQueue = false;
-    showScreen('screen-start');
-}
-
-function forceStartQueue() {
-    if (socket && inOnlineQueue) {
-        ensureAudio();
-        socket.emit('forceStartQueue');
-    }
-}
-
-function queueUpdateSettings(formatChanged = false) {
-    if (!socket || !inOnlineQueue) return;
-    const fmt = document.getElementById('queue-format').value;
-    const tSel = document.getElementById('queue-time');
-    if (formatChanged) {
-        if (fmt === 'pf') tSel.value = '10';
-        else if (tSel.value === '10') tSel.value = '20';
-    }
-    socket.emit('updateQueueSettings', {
-        format: fmt,
-        category: document.getElementById('queue-category').value,
-        qCount: Number(document.getElementById('queue-qcount').value),
-        timePerQ: Number(tSel.value)
     });
 }
 
@@ -2232,6 +2262,12 @@ function renderLobby(state) {
 
     document.getElementById('lobby-code').innerText = state.code;
     document.getElementById('lobby-player-count').innerText = state.players.length;
+    const typeLbl = document.getElementById('lobby-type-label');
+    if (typeLbl) {
+        typeLbl.innerText = state.isPublic
+            ? '🌍 Otwarty pokój (widoczny dla wszystkich)'
+            : '🔒 Prywatny pokój (tylko na kod / QR)';
+    }
 
     const joinUrl = getShareableJoinUrl(state.code);
     const qrImg = document.getElementById('lobby-qr-img');
@@ -2300,74 +2336,8 @@ if (socket) {
         }
     });
 
-    socket.on('queueUpdate', (q) => {
-        const badge = document.getElementById('queue-live-badge');
-        if (badge) {
-            const dot = q.count > 0 ? '🟢' : '⚪';
-            const word = q.count === 1 ? 'gracz' : 'graczy';
-            badge.innerText = `${dot} W kolejce: ${q.count} ${word}`;
-        }
-
-        const countDisplay = document.getElementById('queue-count-display');
-        if (countDisplay) countDisplay.innerText = `${q.count} / ${q.max}`;
-
-        const list = document.getElementById('queue-players-list');
-        if (list) {
-            list.innerHTML = '';
-            q.players.forEach((p, idx) => {
-                const chip = document.createElement('div');
-                const isLeader = (p.id === q.leaderId) || (idx === 0 && !q.leaderId);
-                chip.className = 'lobby-player-chip' + (isLeader ? ' host' : '');
-                chip.innerText = `${isLeader ? '👑 ' : ''}${p.avatar || '🥂'} ${p.name}`;
-                list.appendChild(chip);
-            });
-        }
-
-        // Synchronizacja ustawień kolejki (lider kolejki może je zmieniać)
-        const isQueueLeader = socket && q.leaderId === socket.id;
-        if (q.settings) {
-            const qf = document.getElementById('queue-format');
-            const qc = document.getElementById('queue-category');
-            const qq = document.getElementById('queue-qcount');
-            const qt = document.getElementById('queue-time');
-            if (qf) { qf.value = q.settings.format || 'abcd'; qf.disabled = !isQueueLeader; }
-            if (qc) { qc.value = q.settings.category || 'all'; qc.disabled = !isQueueLeader; }
-            if (qq) { qq.value = String(q.settings.qCount || 10); qq.disabled = !isQueueLeader; }
-            if (qt) { qt.value = String(q.settings.timePerQ || 20); qt.disabled = !isQueueLeader; }
-        }
-        const leaderNote = document.getElementById('queue-leader-note');
-        if (leaderNote) {
-            leaderNote.innerText = isQueueLeader
-                ? '👑 Jesteś liderem kolejki — możesz wybrać zasady gry!'
-                : 'Zasady gry ustawia 👑 lider kolejki (widzisz je powyżej).';
-        }
-
-        const statusTxt = document.getElementById('queue-status-text');
-        const cdEl = document.getElementById('queue-countdown');
-        const forceBtn = document.getElementById('btn-queue-force-start');
-        if (cdEl) cdEl.classList.add('hidden');
-        if (q.count >= 2) {
-            if (isQueueLeader) {
-                if (statusTxt) statusTxt.innerText = 'Ustaw zasady i kliknij Start, gdy będziecie gotowi!';
-                if (forceBtn) {
-                    forceBtn.innerText = 'Start gry! 🥂';
-                    forceBtn.classList.remove('hidden');
-                }
-            } else {
-                if (statusTxt) statusTxt.innerText = 'Czekamy, aż 👑 lider kolejki uruchomi grę…';
-                if (forceBtn) forceBtn.classList.add('hidden');
-            }
-        } else {
-            if (statusTxt) statusTxt.innerText = 'Czekamy na co najmniej 1 inną osobę…';
-            if (forceBtn) forceBtn.classList.add('hidden');
-        }
-    });
-
-    socket.on('queueMatched', (data) => {
-        onlineRoomCode = data.code;
-        inOnlineQueue = false;
-        mode = 'online';
-        showToast('Mecz znaleziony! Zaczynamy! 🥂');
+    socket.on('publicRoomsUpdate', (list) => {
+        renderPublicRooms(list);
     });
 
     socket.on('gameStarted', (data) => {
