@@ -2345,16 +2345,20 @@ if (socket) {
         const statusTxt = document.getElementById('queue-status-text');
         const cdEl = document.getElementById('queue-countdown');
         const forceBtn = document.getElementById('btn-queue-force-start');
+        if (cdEl) cdEl.classList.add('hidden');
         if (q.count >= 2) {
-            if (statusTxt) statusTxt.innerText = 'Znaleziono graczy! Za chwilę startujemy!';
-            if (cdEl) {
-                cdEl.innerText = `Start za ${q.countdownSec}s`;
-                cdEl.classList.remove('hidden');
+            if (isQueueLeader) {
+                if (statusTxt) statusTxt.innerText = 'Ustaw zasady i kliknij Start, gdy będziecie gotowi!';
+                if (forceBtn) {
+                    forceBtn.innerText = 'Start gry! 🥂';
+                    forceBtn.classList.remove('hidden');
+                }
+            } else {
+                if (statusTxt) statusTxt.innerText = 'Czekamy, aż 👑 lider kolejki uruchomi grę…';
+                if (forceBtn) forceBtn.classList.add('hidden');
             }
-            if (forceBtn) forceBtn.classList.remove('hidden');
         } else {
             if (statusTxt) statusTxt.innerText = 'Czekamy na co najmniej 1 inną osobę…';
-            if (cdEl) cdEl.classList.add('hidden');
             if (forceBtn) forceBtn.classList.add('hidden');
         }
     });

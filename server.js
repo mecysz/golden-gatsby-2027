@@ -386,10 +386,6 @@ function launchQueueMatch() {
     io.to(room.code).emit('queueMatched', { code: room.code });
     broadcastQueue();
     startGame(room);
-
-    if (liveQueue.length >= 2) {
-        startQueueCountdown();
-    }
 }
 
 function startQueueCountdown() {
@@ -846,22 +842,19 @@ io.on('connection', (socket) => {
             if (typeof cb === 'function') cb({ ok: true, status: 'matched' });
             return;
         }
-        if (liveQueue.length >= 2) {
-            startQueueCountdown();
-        } else {
-            broadcastQueue();
-        }
+        broadcastQueue();
         if (typeof cb === 'function') cb({ ok: true, status: 'waiting' });
     });
 
     socket.on('leaveQueue', () => {
         liveQueue = liveQueue.filter(s => s.id !== socket.id);
-        if (liveQueue.length < 2) stopQueueCountdown();
+        stopQueueCountdown();
         broadcastQueue();
     });
 
     socket.on('forceStartQueue', () => {
-        if (!liveQueue.some(s => s.id === socket.id)) return;
+        // Grę z kolejki uruchamia wyłącznie lider kolejki (pierwszy gracz), gdy są min. 2 osoby
+        if (!liveQueue.length || liveQueue[0].id !== socket.id) return;
         if (liveQueue.length >= 2) {
             launchQueueMatch();
         }
