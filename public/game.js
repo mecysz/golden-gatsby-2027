@@ -1763,7 +1763,7 @@ function renderPublicRooms(list) {
         const t = room.settings?.timePerQ || 20;
         row.innerHTML = `
             <div>
-                <div class="public-room-host">👑 ${escapeHtml(room.hostAvatar || '🥂')} ${escapeHtml(room.hostName)}</div>
+                <div class="public-room-host">👑 ${escapeHtml(room.hostAvatar || '🥂')} ${escapeHtml(room.hostName)}${room.hasPassword ? ' 🔒' : ''}</div>
                 <div class="public-room-meta">${fmt} • ${catObj.ikona} ${escapeHtml(catObj.nazwa)} • ${qCount} pyt. • ${t}s</div>
             </div>
             <div class="public-room-right">
@@ -1772,7 +1772,7 @@ function renderPublicRooms(list) {
             </div>
         `;
         const joinBtn = row.querySelector('.public-join-btn');
-        joinBtn.onclick = () => joinPublicRoom(room.code);
+        joinBtn.onclick = () => joinPublicRoom(room.code, room.hasPassword);
         wrap.appendChild(row);
     });
 }
@@ -2135,9 +2135,12 @@ function createOnlineRoom(isPublic = false) {
     if (!socket) return setStatus('Brak połączenia z serwerem.', true);
     ensureAudio();
     const name = saveOnlineName();
+    const pwInput = document.getElementById('public-room-password');
+    const password = (isPublic && pwInput) ? pwInput.value.trim() : '';
     setStatus(isPublic ? 'Tworzenie otwartego pokoju...' : 'Tworzenie prywatnego pokoju...');
-    socket.emit('createRoom', { name, avatar: selectedAvatar, isPublic: !!isPublic }, (res) => {
+    socket.emit('createRoom', { name, avatar: selectedAvatar, isPublic: !!isPublic, password }, (res) => {
         if (res && res.ok) {
+            if (pwInput) pwInput.value = '';
             onlineRoomCode = res.code;
             mode = 'online';
             setStatus('');
@@ -2148,7 +2151,7 @@ function createOnlineRoom(isPublic = false) {
     });
 }
 
-function joinPublicRoom(code) {
+function joinPublicRoom(code, hasPassword = false) {
     if (!socket) return setStatus('Brak połączenia z serwerem.', true);
     ensureAudio();
     const name = saveOnlineName();
@@ -2156,31 +2159,47 @@ function joinPublicRoom(code) {
         setStatus('Najpierw wpisz swoje imię (min. 2 znaki)!', true);
         return;
     }
+    let password = '';
+    if (hasPassword) {
+        const entered = window.prompt('Ten pokój jest chroniony hasłem. Podaj hasło:');
+        if (entered === null) return;
+        password = entered.trim();
+    }
     setStatus('Dołączanie do pokoju...');
-    socket.emit('joinRoom', { name, code, avatar: selectedAvatar }, (res) => {
+    socket.emit('joinRoom', { name, code, avatar: selectedAvatar, password }, (res) => {
         if (res && res.ok) {
             onlineRoomCode = res.code;
             mode = 'online';
             setStatus('');
             showScreen('screen-lobby');
+        } else if (res && res.needPassword && !hasPassword) {
+            joinPublicRoom(code, true);
         } else {
             setStatus(res?.error || 'Nie udało się dołączyć.', true);
         }
     });
 }
 
-function joinOnlineRoom() {
+function joinOnlineRoom(retryWithPassword = false) {
     if (!socket) return setStatus('Brak połączenia z serwerem.', true);
     ensureAudio();
     const name = saveOnlineName();
     const code = document.getElementById('join-code-input').value.trim().toUpperCase();
+    let password = '';
+    if (retryWithPassword) {
+        const entered = window.prompt('Ten pokój jest chroniony hasłem. Podaj hasło:');
+        if (entered === null) return;
+        password = entered.trim();
+    }
     setStatus('Dołączanie...');
-    socket.emit('joinRoom', { name, code, avatar: selectedAvatar }, (res) => {
+    socket.emit('joinRoom', { name, code, avatar: selectedAvatar, password }, (res) => {
         if (res && res.ok) {
             onlineRoomCode = res.code;
             mode = 'online';
             setStatus('');
             showScreen('screen-lobby');
+        } else if (res && res.needPassword && !retryWithPassword) {
+            joinOnlineRoom(true);
         } else {
             setStatus(res?.error || 'Nie udało się dołączyć.', true);
         }
@@ -2264,9 +2283,13 @@ function renderLobby(state) {
     document.getElementById('lobby-player-count').innerText = state.players.length;
     const typeLbl = document.getElementById('lobby-type-label');
     if (typeLbl) {
-        typeLbl.innerText = state.isPublic
-            ? '🌍 Otwarty pokój (widoczny dla wszystkich)'
-            : '🔒 Prywatny pokój (tylko na kod / QR)';
+        if (state.isPublic) {
+            typeLbl.innerText = state.hasPassword
+                ? '🌍 Otwarty pokój • 🔒 Z hasłem'
+                : '🌍 Otwarty pokój (widoczny dla wszystkich)';
+        } else {
+            typeLbl.innerText = '🔒 Prywatny pokój (tylko na kod / QR)';
+        }
     }
 
     const joinUrl = getShareableJoinUrl(state.code);

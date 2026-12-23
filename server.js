@@ -329,6 +329,7 @@ function getPublicRoomsList() {
             hostAvatar: host ? sanitizeAvatar(host.avatar) : '🥂',
             count: room.players.length,
             max: MAX_PLAYERS,
+            hasPassword: Boolean(room.password),
             settings: room.settings
         });
     }
@@ -427,6 +428,7 @@ function publicRoomState(room) {
         status: room.status,
         isQuick: !!room.isQuick,
         isPublic: !!room.isPublic,
+        hasPassword: Boolean(room.password),
         settings: room.settings,
         players: room.players.map(p => ({
             id: p.id,
@@ -453,7 +455,7 @@ function clearRoomTimers(room) {
     }
 }
 
-function createRoom(hostSocket, hostName, isQuick = false, hostAvatar = '🥂', isPublic = false) {
+function createRoom(hostSocket, hostName, isQuick = false, hostAvatar = '🥂', isPublic = false, password = '') {
     const code = generateRoomCode();
     const room = {
         code,
@@ -461,6 +463,7 @@ function createRoom(hostSocket, hostName, isQuick = false, hostAvatar = '🥂', 
         status: 'lobby', // lobby | playing | reveal | ended
         isQuick,
         isPublic: !!isPublic,
+        password: String(password || '').trim().slice(0, 24),
         lastActiveAt: Date.now(),
         settings: {
             qCount: 10,
@@ -711,7 +714,7 @@ io.on('connection', (socket) => {
         }
         leaveCurrentRoom(socket);
         const isPublic = Boolean(data?.isPublic);
-        const room = createRoom(socket, data?.name, false, data?.avatar, isPublic);
+        const room = createRoom(socket, data?.name, false, data?.avatar, isPublic, data?.password);
         if (typeof cb === 'function') cb({ ok: true, code: room.code });
         io.to(room.code).emit('roomState', publicRoomState(room));
         if (isPublic) broadcastPublicRooms();
@@ -731,6 +734,15 @@ io.on('connection', (socket) => {
         if (room.players.length >= MAX_PLAYERS) {
             if (typeof cb === 'function') cb({ ok: false, error: `Pokój jest pełny (maks. ${MAX_PLAYERS} osób).` });
             return;
+        }
+        if (room.password) {
+            const supplied = String(data?.password || '').trim();
+            if (supplied !== room.password) {
+                if (typeof cb === 'function') {
+                    cb({ ok: false, needPassword: true, error: supplied ? 'Nieprawidłowe hasło do pokoju!' : 'Ten pokój wymaga hasła.' });
+                }
+                return;
+            }
         }
 
         leaveCurrentRoom(socket);
