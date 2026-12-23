@@ -2455,6 +2455,25 @@ if (socket) {
         btns.forEach(b => { b.disabled = true; });
         if (btns[data.correctIndex]) btns[data.correctIndex].classList.add('correct');
 
+        // Pokaż przy każdej odpowiedzi, kto co zaznaczył (już po ujawnieniu poprawnej odpowiedzi!)
+        const noAnswerPlayers = [];
+        data.results.forEach(r => {
+            if (r.choice >= 0 && btns[r.choice]) {
+                let votersWrap = btns[r.choice].querySelector('.opt-voters');
+                if (!votersWrap) {
+                    votersWrap = document.createElement('div');
+                    votersWrap.className = 'opt-voters';
+                    btns[r.choice].appendChild(votersWrap);
+                }
+                const chip = document.createElement('span');
+                chip.className = 'voter-chip ' + (r.correct ? 'ok' : 'bad');
+                chip.innerText = `${r.avatar || '🥂'} ${r.name}`;
+                votersWrap.appendChild(chip);
+            } else {
+                noAnswerPlayers.push(`${r.avatar || '🥂'} ${r.name}`);
+            }
+        });
+
         const me = data.results.find(r => r.id === socket.id);
         const fb = document.getElementById('feedback-banner');
         if (me) {
@@ -2472,6 +2491,9 @@ if (socket) {
                 fb.className = 'feedback-bad';
                 fb.innerText = me.choice === -1 ? '⏱️ Koniec czasu!' : '❌ Błędna odpowiedź!';
                 sfx.wrong();
+            }
+            if (noAnswerPlayers.length > 0) {
+                fb.innerText += `  •  ⏱️ Bez odpowiedzi: ${noAnswerPlayers.join(', ')}`;
             }
         }
     });

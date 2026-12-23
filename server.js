@@ -278,7 +278,7 @@ app.delete('/api/hall-of-fame', writeLimiter, requireAdminIfConfigured, (req, re
 const MAX_PLAYERS = 8;
 const QUEUE_COUNTDOWN_SEC = 10;
 const PREGAME_COUNTDOWN_MS = 3500;
-const REVEAL_DELAY_MS = 2800;
+const REVEAL_DELAY_MS = 3600;
 
 const PARTY_CHALLENGES = [
     'Wygłoś 10-sekundowy, bardzo patetyczny toast za rok 2027! 🥂',
@@ -675,6 +675,7 @@ function revealRound(room) {
         return {
             id: p.id,
             name: p.name,
+            avatar: sanitizeAvatar(p.avatar),
             choice: ans ? ans.choice : -1,
             correct: ans ? ans.correct : false,
             pointsEarned: ans ? ans.pointsEarned : 0,
