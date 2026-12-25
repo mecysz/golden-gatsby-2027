@@ -5,13 +5,17 @@ const path = require('path');
 const QRCode = require('qrcode');
 const app = express();
 const http = require('http').Server(app);
-const io = require('socket.io')(http);
+const io = require('socket.io')(http, {
+    pingInterval: 15000,
+    pingTimeout: 25000
+});
 const { WIELKA_BAZA_PYTAN, PYTANIA_PF, KATEGORIE } = require('./public/pytania');
 
 const IS_PROD = process.env.NODE_ENV === 'production';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const MAX_ROOMS = 80;
 const ROOM_IDLE_MS = 30 * 60 * 1000;
+const RECONNECT_GRACE_MS = 45 * 1000;
 const REACTION_COOLDOWN_MS = 600;
 const MAX_HOF_SCORE_PER_SUBMIT = 6000;
 
@@ -439,9 +443,123 @@ function publicRoomState(room) {
             maxStreak: p.maxStreak,
             correctCount: p.correctCount,
             answered: room.roundAnswers.has(p.id),
+            connected: p.connected !== false,
             isHost: p.id === room.hostId
         }))
     };
+}
+
+function sanitizePlayerToken(token) {
+    const t = String(token || '').trim().slice(0, 64);
+    return t || null;
+}
+
+function clearPlayerDisconnectTimer(player) {
+    if (player && player.disconnectTimer) {
+        clearTimeout(player.disconnectTimer);
+        player.disconnectTimer = null;
+    }
+}
+
+function allConnectedPlayersAnswered(room) {
+    const active = room.players.filter(p => p.connected !== false);
+    if (active.length === 0) return false;
+    return active.every(p => room.roundAnswers.has(p.id));
+}
+
+function buildQuestionPayload(room) {
+    const q = room.questions[room.currentIndex];
+    if (!q) return null;
+    const finalRound = isFinalRound(room.currentIndex, room.questions.length);
+    const endsAt = room.roundStartedAt + room.settings.timePerQ * 1000;
+    return {
+        index: room.currentIndex,
+        total: room.questions.length,
+        category: q.k,
+        difficulty: q.d,
+        q: q.q,
+        o: q.o,
+        format: q.format || 'abcd',
+        timePerQ: room.settings.timePerQ,
+        serverNow: Date.now(),
+        endsAt,
+        isFinalRound: finalRound,
+        multiplier: finalRound ? 2 : 1,
+        state: publicRoomState(room)
+    };
+}
+
+function buildRevealPayload(room) {
+    const q = room.questions[room.currentIndex];
+    if (!q) return null;
+    const results = room.players.map(p => {
+        const ans = room.roundAnswers.get(p.id);
+        return {
+            id: p.id,
+            name: p.name,
+            avatar: sanitizeAvatar(p.avatar),
+            choice: ans ? ans.choice : -1,
+            correct: ans ? ans.correct : false,
+            pointsEarned: ans ? ans.pointsEarned : 0,
+            score: p.score,
+            streak: p.streak
+        };
+    });
+    const finalRound = isFinalRound(room.currentIndex, room.questions.length);
+    return {
+        index: room.currentIndex,
+        correctIndex: q.a,
+        isFinalRound: finalRound,
+        multiplier: finalRound ? 2 : 1,
+        results,
+        state: publicRoomState(room)
+    };
+}
+
+function buildEndPayload(room, reason = null) {
+    const ranking = [...room.players]
+        .sort((a, b) => b.score - a.score || b.correctCount - a.correctCount)
+        .map((p, idx) => ({
+            rank: idx + 1,
+            id: p.id,
+            name: p.name,
+            avatar: sanitizeAvatar(p.avatar),
+            score: p.score,
+            correctCount: p.correctCount,
+            maxStreak: p.maxStreak,
+            accuracy: room.questions.length > 0
+                ? Math.round((p.correctCount / room.questions.length) * 100)
+                : 0
+        }));
+    return {
+        ranking,
+        totalQuestions: room.questions.length,
+        reason,
+        challenge: room.currentChallenge || null,
+        state: publicRoomState(room)
+    };
+}
+
+function sendSyncSnapshot(socket, room) {
+    const player = room.players.find(p => p.id === socket.id);
+    const myAnswer = room.roundAnswers.get(socket.id) || null;
+    const base = {
+        ok: true,
+        status: room.status,
+        state: publicRoomState(room),
+        myUsed5050: Boolean(player && player.used5050),
+        myChoice: myAnswer ? myAnswer.choice : null,
+        myAnswered: Boolean(myAnswer)
+    };
+    if (room.status === 'playing') {
+        base.question = buildQuestionPayload(room);
+    } else if (room.status === 'reveal') {
+        base.question = buildQuestionPayload(room);
+        base.reveal = buildRevealPayload(room);
+    } else if (room.status === 'ended') {
+        base.end = buildEndPayload(room);
+    }
+    socket.emit('roomSync', base);
 }
 
 function clearRoomTimers(room) {
@@ -455,7 +573,7 @@ function clearRoomTimers(room) {
     }
 }
 
-function createRoom(hostSocket, hostName, isQuick = false, hostAvatar = '🥂', isPublic = false, password = '') {
+function createRoom(hostSocket, hostName, isQuick = false, hostAvatar = '🥂', isPublic = false, password = '', hostToken = null) {
     const code = generateRoomCode();
     const room = {
         code,
@@ -473,20 +591,24 @@ function createRoom(hostSocket, hostName, isQuick = false, hostAvatar = '🥂', 
         },
         players: [{
             id: hostSocket.id,
+            token: sanitizePlayerToken(hostToken),
             name: sanitizeName(hostName),
             avatar: sanitizeAvatar(hostAvatar),
             score: 0,
             streak: 0,
             maxStreak: 0,
             correctCount: 0,
-            used5050: false
+            used5050: false,
+            connected: true,
+            disconnectTimer: null
         }],
         questions: [],
         currentIndex: 0,
         roundStartedAt: 0,
         roundAnswers: new Map(),
         roundTimer: null,
-        nextTimer: null
+        nextTimer: null,
+        currentChallenge: null
     };
     rooms.set(code, room);
     hostSocket.join(code);
@@ -519,7 +641,41 @@ setInterval(() => {
     if (changedPublic) broadcastPublicRooms();
 }, 5 * 60 * 1000).unref();
 
-function leaveCurrentRoom(socket) {
+function removePlayerFromRoom(room, playerId, reasonText = 'opuścił(a) pokój') {
+    const idx = room.players.findIndex(p => p.id === playerId);
+    if (idx === -1) return;
+    const leaving = room.players[idx];
+    clearPlayerDisconnectTimer(leaving);
+    room.players.splice(idx, 1);
+    room.roundAnswers.delete(playerId);
+
+    if (room.players.length === 0) {
+        clearRoomTimers(room);
+        rooms.delete(room.code);
+        if (room.isPublic) broadcastPublicRooms();
+        return;
+    }
+
+    if (room.hostId === playerId) {
+        const connectedNext = room.players.find(p => p.connected !== false) || room.players[0];
+        room.hostId = connectedNext.id;
+    }
+
+    io.to(room.code).emit('toast', `${leaving.name} ${reasonText}`);
+    io.to(room.code).emit('roomState', publicRoomState(room));
+    if (room.isPublic) broadcastPublicRooms();
+
+    if (room.status === 'playing' || room.status === 'reveal') {
+        if (room.players.length < 2 && room.isQuick) {
+            clearRoomTimers(room);
+            finishGame(room, 'Przeciwnik rozłączył się');
+        } else if (room.status === 'playing' && allConnectedPlayersAnswered(room)) {
+            revealRound(room);
+        }
+    }
+}
+
+function leaveCurrentRoom(socket, isDisconnect = false) {
     const code = socket.data.roomCode;
     if (!code) return;
     socket.data.roomCode = null;
@@ -528,35 +684,29 @@ function leaveCurrentRoom(socket) {
     const room = rooms.get(code);
     if (!room) return;
 
-    const leaving = room.players.find(p => p.id === socket.id);
-    room.players = room.players.filter(p => p.id !== socket.id);
-    room.roundAnswers.delete(socket.id);
+    const player = room.players.find(p => p.id === socket.id);
+    if (!player) return;
 
-    if (room.players.length === 0) {
-        clearRoomTimers(room);
-        rooms.delete(code);
-        if (room.isPublic) broadcastPublicRooms();
+    if (!isDisconnect) {
+        removePlayerFromRoom(room, socket.id, 'opuścił(a) pokój');
         return;
     }
 
-    if (room.hostId === socket.id) {
-        room.hostId = room.players[0].id;
-    }
-
-    if (leaving) {
-        io.to(code).emit('toast', `${leaving.name} opuścił(a) pokój`);
-    }
+    // Daj 45 sekund na ponowne połączenie (np. blokada ekranu na telefonie / chwilowy lag Wi-Fi)
+    player.connected = false;
+    clearPlayerDisconnectTimer(player);
     io.to(code).emit('roomState', publicRoomState(room));
-    if (room.isPublic) broadcastPublicRooms();
 
-    if (room.status === 'playing' || room.status === 'reveal') {
-        if (room.players.length < 2 && room.isQuick) {
-            clearRoomTimers(room);
-            finishGame(room, 'Przeciwnik rozłączył się');
-        } else if (room.status === 'playing' && room.players.every(p => room.roundAnswers.has(p.id))) {
-            revealRound(room);
-        }
+    // Jeśli to była aktywna runda i wszyscy POZOSTALI podłączeni już odpowiedzieli — nie blokuj ich!
+    if (room.status === 'playing' && allConnectedPlayersAnswered(room)) {
+        revealRound(room);
     }
+
+    player.disconnectTimer = setTimeout(() => {
+        if (player.connected === false && rooms.has(code)) {
+            removePlayerFromRoom(room, player.id, 'rozłączył(a) się');
+        }
+    }, RECONNECT_GRACE_MS);
 }
 
 function startGame(room) {
@@ -596,21 +746,7 @@ function sendCurrentQuestion(room) {
     room.roundAnswers = new Map();
     room.roundStartedAt = Date.now();
 
-    const finalRound = isFinalRound(room.currentIndex, room.questions.length);
-
-    io.to(room.code).emit('questionStart', {
-        index: room.currentIndex,
-        total: room.questions.length,
-        category: q.k,
-        difficulty: q.d,
-        q: q.q,
-        o: q.o,
-        format: q.format || 'abcd',
-        timePerQ: room.settings.timePerQ,
-        isFinalRound: finalRound,
-        multiplier: finalRound ? 2 : 1,
-        state: publicRoomState(room)
-    });
+    io.to(room.code).emit('questionStart', buildQuestionPayload(room));
 
     // Zapas 1s na opóźnienia sieciowe
     room.roundTimer = setTimeout(() => {
@@ -623,30 +759,7 @@ function revealRound(room) {
     clearRoomTimers(room);
     room.status = 'reveal';
 
-    const q = room.questions[room.currentIndex];
-    const results = room.players.map(p => {
-        const ans = room.roundAnswers.get(p.id);
-        return {
-            id: p.id,
-            name: p.name,
-            avatar: sanitizeAvatar(p.avatar),
-            choice: ans ? ans.choice : -1,
-            correct: ans ? ans.correct : false,
-            pointsEarned: ans ? ans.pointsEarned : 0,
-            score: p.score,
-            streak: p.streak
-        };
-    });
-
-    const finalRound = isFinalRound(room.currentIndex, room.questions.length);
-
-    io.to(room.code).emit('roundReveal', {
-        correctIndex: q.a,
-        isFinalRound: finalRound,
-        multiplier: finalRound ? 2 : 1,
-        results,
-        state: publicRoomState(room)
-    });
+    io.to(room.code).emit('roundReveal', buildRevealPayload(room));
 
     room.nextTimer = setTimeout(() => {
         room.currentIndex++;
@@ -661,28 +774,14 @@ function revealRound(room) {
 function finishGame(room, reason = null) {
     clearRoomTimers(room);
     room.status = 'ended';
-    const ranking = [...room.players]
-        .sort((a, b) => b.score - a.score || b.correctCount - a.correctCount)
-        .map((p, idx) => ({
-            rank: idx + 1,
-            id: p.id,
-            name: p.name,
-            avatar: sanitizeAvatar(p.avatar),
-            score: p.score,
-            correctCount: p.correctCount,
-            maxStreak: p.maxStreak,
-            accuracy: room.questions.length > 0
-                ? Math.round((p.correctCount / room.questions.length) * 100)
-                : 0
-        }));
-
-    recordScoresToHallOfFame(ranking, 'online');
+    const endPayload = buildEndPayload(room, reason);
+    recordScoresToHallOfFame(endPayload.ranking, 'online');
 
     // Jedno wspólne wyzwanie losowane po stronie serwera — zmieniać może je TYLKO zwycięzca!
     const picked = pickChallenge();
-    const isTie = ranking.length >= 2 && ranking[0].score === ranking[1].score;
-    const winner = ranking[0] || null;
-    const loser = ranking.length >= 2 ? ranking[ranking.length - 1] : null;
+    const isTie = endPayload.ranking.length >= 2 && endPayload.ranking[0].score === endPayload.ranking[1].score;
+    const winner = endPayload.ranking[0] || null;
+    const loser = endPayload.ranking.length >= 2 ? endPayload.ranking[endPayload.ranking.length - 1] : null;
     room.currentChallenge = {
         idx: picked.idx,
         text: picked.text,
@@ -691,14 +790,9 @@ function finishGame(room, reason = null) {
         winnerName: winner ? winner.name : '',
         isTie
     };
+    endPayload.challenge = room.currentChallenge;
 
-    io.to(room.code).emit('gameEnded', {
-        ranking,
-        totalQuestions: room.questions.length,
-        reason,
-        challenge: room.currentChallenge,
-        state: publicRoomState(room)
-    });
+    io.to(room.code).emit('gameEnded', endPayload);
 }
 
 io.on('connection', (socket) => {
@@ -714,7 +808,7 @@ io.on('connection', (socket) => {
         }
         leaveCurrentRoom(socket);
         const isPublic = Boolean(data?.isPublic);
-        const room = createRoom(socket, data?.name, false, data?.avatar, isPublic, data?.password);
+        const room = createRoom(socket, data?.name, false, data?.avatar, isPublic, data?.password, data?.playerToken);
         if (typeof cb === 'function') cb({ ok: true, code: room.code });
         io.to(room.code).emit('roomState', publicRoomState(room));
         if (isPublic) broadcastPublicRooms();
@@ -748,13 +842,16 @@ io.on('connection', (socket) => {
         leaveCurrentRoom(socket);
         room.players.push({
             id: socket.id,
+            token: sanitizePlayerToken(data?.playerToken),
             name: sanitizeName(data?.name),
             avatar: sanitizeAvatar(data?.avatar),
             score: 0,
             streak: 0,
             maxStreak: 0,
             correctCount: 0,
-            used5050: false
+            used5050: false,
+            connected: true,
+            disconnectTimer: null
         });
         room.lastActiveAt = Date.now();
         socket.join(code);
@@ -763,6 +860,54 @@ io.on('connection', (socket) => {
         if (typeof cb === 'function') cb({ ok: true, code });
         io.to(code).emit('roomState', publicRoomState(room));
         if (room.isPublic) broadcastPublicRooms();
+    });
+
+    socket.on('rejoinRoom', (data, cb) => {
+        const code = String(data?.code || '').trim().toUpperCase();
+        const token = sanitizePlayerToken(data?.playerToken);
+        const room = rooms.get(code);
+        if (!room || !token) {
+            if (typeof cb === 'function') cb({ ok: false });
+            return;
+        }
+        const existing = room.players.find(p => p.token && p.token === token);
+        if (!existing) {
+            if (typeof cb === 'function') cb({ ok: false });
+            return;
+        }
+
+        const oldId = existing.id;
+        clearPlayerDisconnectTimer(existing);
+        existing.id = socket.id;
+        existing.connected = true;
+
+        // Przenieś rolę gospodarza, zwycięzcy wyzwania i odpowiedź z bieżącej rundy na nowy socket.id
+        if (room.hostId === oldId) room.hostId = socket.id;
+        if (room.currentChallenge && room.currentChallenge.winnerId === oldId) {
+            room.currentChallenge.winnerId = socket.id;
+        }
+        if (room.roundAnswers.has(oldId)) {
+            const ans = room.roundAnswers.get(oldId);
+            room.roundAnswers.delete(oldId);
+            room.roundAnswers.set(socket.id, ans);
+        }
+
+        socket.join(code);
+        socket.data.roomCode = code;
+        room.lastActiveAt = Date.now();
+
+        if (typeof cb === 'function') cb({ ok: true, code });
+        io.to(code).emit('roomState', publicRoomState(room));
+        sendSyncSnapshot(socket, room);
+    });
+
+    socket.on('syncRoom', () => {
+        const room = rooms.get(socket.data.roomCode);
+        if (!room) {
+            socket.emit('roomSync', { ok: false });
+            return;
+        }
+        sendSyncSnapshot(socket, room);
     });
 
     socket.on('updateSettings', (data) => {
@@ -794,6 +939,8 @@ io.on('connection', (socket) => {
     socket.on('submitAnswer', (data) => {
         const room = rooms.get(socket.data.roomCode);
         if (!room || room.status !== 'playing') return;
+        // Odrzuć spóźnioną odpowiedź z poprzedniego pytania!
+        if (data?.index !== undefined && Number(data.index) !== room.currentIndex) return;
         if (room.roundAnswers.has(socket.id)) return;
 
         const player = room.players.find(p => p.id === socket.id);
@@ -830,10 +977,10 @@ io.on('connection', (socket) => {
         io.to(room.code).emit('playerAnswered', {
             playerId: socket.id,
             answeredCount: room.roundAnswers.size,
-            totalPlayers: room.players.length
+            totalPlayers: room.players.filter(p => p.connected !== false).length
         });
 
-        if (room.players.every(p => room.roundAnswers.has(p.id))) {
+        if (allConnectedPlayersAnswered(room)) {
             revealRound(room);
         }
     });
@@ -904,11 +1051,11 @@ io.on('connection', (socket) => {
     });
 
     socket.on('leaveRoom', () => {
-        leaveCurrentRoom(socket);
+        leaveCurrentRoom(socket, false);
     });
 
     socket.on('disconnect', () => {
-        leaveCurrentRoom(socket);
+        leaveCurrentRoom(socket, true);
     });
 });
 

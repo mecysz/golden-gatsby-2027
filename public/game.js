@@ -1355,7 +1355,42 @@ let localState = null;
 let onlineRoomCode = null;
 let onlineState = null;
 let onlineUsed5050 = false;
-let inOnlineQueue = false;
+let onlineQuestionIndex = -1;
+let onlineClockOffsetMs = 0;
+let syncWatchdogTimer = null;
+let hasConnectedOnce = false;
+let wasDisconnected = false;
+
+const PLAYER_TOKEN = (() => {
+    try {
+        let t = sessionStorage.getItem('gg2027_ptoken');
+        if (!t) {
+            t = 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+            sessionStorage.setItem('gg2027_ptoken', t);
+        }
+        return t;
+    } catch (e) {
+        return 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+    }
+})();
+
+function clearSyncWatchdog() {
+    if (syncWatchdogTimer) {
+        clearTimeout(syncWatchdogTimer);
+        syncWatchdogTimer = null;
+    }
+}
+
+function scheduleSyncWatchdog(endsAtClient) {
+    clearSyncWatchdog();
+    if (mode !== 'online' || !socket || !onlineRoomCode) return;
+    const waitMs = Math.max(2500, (endsAtClient - Date.now()) + 3200);
+    syncWatchdogTimer = setTimeout(() => {
+        if (mode === 'online' && onlineRoomCode && socket && socket.connected) {
+            socket.emit('syncRoom');
+        }
+    }, waitMs);
+}
 
 // --- POMOCNICZE ---
 function shuffle(arr) {
@@ -1427,6 +1462,7 @@ function confirmHostReturnToLobby() {
 function confirmLeaveToMenu() {
     closeLeaveModal();
     cancelPregameCountdown();
+    clearSyncWatchdog();
     clearInterval(timerInterval);
     clearTimeout(localNextTimer);
     localNextTimer = null;
@@ -2031,32 +2067,44 @@ function renderOptions(options, onSelect, format = 'abcd') {
     });
 }
 
-function startTimer(seconds, onExpire) {
+function startTimer(seconds, onExpire, endsAtServer = null, serverNow = null) {
     clearInterval(timerInterval);
     maxTimeForQ = seconds;
-    timeLeft = seconds;
+    if (serverNow) {
+        onlineClockOffsetMs = Date.now() - serverNow;
+    }
+    const targetEndClient = endsAtServer
+        ? (endsAtServer + onlineClockOffsetMs)
+        : (Date.now() + seconds * 1000);
+    timeLeft = Math.max(0, (targetEndClient - Date.now()) / 1000);
+
     const bar = document.getElementById('q-timer-bar');
     const num = document.getElementById('q-timer-num');
+    let lastWholeSec = Math.ceil(timeLeft);
 
     function paint() {
+        timeLeft = Math.max(0, (targetEndClient - Date.now()) / 1000);
         const pct = Math.max(0, (timeLeft / maxTimeForQ) * 100);
         bar.style.width = `${pct}%`;
-        num.innerText = `${Math.ceil(timeLeft)}s`;
+        const whole = Math.ceil(timeLeft);
+        num.innerText = `${whole}s`;
         const danger = timeLeft <= 5;
         bar.classList.toggle('danger', danger);
         num.classList.toggle('danger', danger);
+        if (whole !== lastWholeSec) {
+            lastWholeSec = whole;
+            if (whole > 0 && whole <= 5) sfx.tick();
+        }
     }
     paint();
 
     timerInterval = setInterval(() => {
-        timeLeft -= 1;
         paint();
-        if (timeLeft > 0 && timeLeft <= 5) sfx.tick();
         if (timeLeft <= 0) {
             clearInterval(timerInterval);
             if (onExpire) onExpire();
         }
-    }, 1000);
+    }, 250);
 }
 
 function useLifeline5050() {
@@ -2138,7 +2186,7 @@ function createOnlineRoom(isPublic = false) {
     const pwInput = document.getElementById('public-room-password');
     const password = (isPublic && pwInput) ? pwInput.value.trim() : '';
     setStatus(isPublic ? 'Tworzenie otwartego pokoju...' : 'Tworzenie prywatnego pokoju...');
-    socket.emit('createRoom', { name, avatar: selectedAvatar, isPublic: !!isPublic, password }, (res) => {
+    socket.emit('createRoom', { name, avatar: selectedAvatar, isPublic: !!isPublic, password, playerToken: PLAYER_TOKEN }, (res) => {
         if (res && res.ok) {
             if (pwInput) pwInput.value = '';
             onlineRoomCode = res.code;
@@ -2166,7 +2214,7 @@ function joinPublicRoom(code, hasPassword = false) {
         password = entered.trim();
     }
     setStatus('Dołączanie do pokoju...');
-    socket.emit('joinRoom', { name, code, avatar: selectedAvatar, password }, (res) => {
+    socket.emit('joinRoom', { name, code, avatar: selectedAvatar, password, playerToken: PLAYER_TOKEN }, (res) => {
         if (res && res.ok) {
             onlineRoomCode = res.code;
             mode = 'online';
@@ -2192,7 +2240,7 @@ function joinOnlineRoom(retryWithPassword = false) {
         password = entered.trim();
     }
     setStatus('Dołączanie...');
-    socket.emit('joinRoom', { name, code, avatar: selectedAvatar, password }, (res) => {
+    socket.emit('joinRoom', { name, code, avatar: selectedAvatar, password, playerToken: PLAYER_TOKEN }, (res) => {
         if (res && res.ok) {
             onlineRoomCode = res.code;
             mode = 'online';
@@ -2337,7 +2385,7 @@ function renderOnlineScoreboard(state) {
         chip.className = 'score-chip'
             + (pl.id === socket?.id ? ' active' : '')
             + (pl.answered ? ' answered' : '');
-        const check = pl.answered ? ' ✓' : '';
+        const check = pl.answered ? ' ✓' : (pl.connected === false ? ' 📡' : '');
         const streakHtml = pl.streak >= 2 ? `<div class="sc-streak">🔥 x${pl.streak}</div>` : '';
         chip.innerHTML = `
             <div class="sc-name">${escapeHtml(pl.avatar || '🥂')} ${escapeHtml(pl.name)}${check}</div>
@@ -2348,7 +2396,203 @@ function renderOnlineScoreboard(state) {
     });
 }
 
+function applyQuestionStart(data, opts = {}) {
+    cancelPregameCountdown();
+    clearSyncWatchdog();
+    const alreadyAnswered = Boolean(opts.alreadyAnswered);
+    const prevChoice = (opts.prevChoice !== undefined && opts.prevChoice !== null) ? opts.prevChoice : null;
+
+    answeredLocked = alreadyAnswered;
+    onlineQuestionIndex = data.index;
+    onlineState = data.state;
+    document.getElementById('reactions-bar').classList.remove('hidden');
+    document.getElementById('btn-extra-time').classList.add('hidden');
+    showScreen('screen-quiz');
+    renderOnlineScoreboard(data.state);
+    setFinalRoundUI(!!data.isFinalRound);
+
+    const catInfo = KATEGORIE[data.category] || KATEGORIE.all;
+    document.getElementById('q-category').innerText = `${catInfo.ikona} ${catInfo.nazwa}`;
+    document.getElementById('q-progress').innerText = `Pytanie ${data.index + 1} / ${data.total}`;
+    document.getElementById('turn-indicator').innerText = 'WSZYSCY ODPOWIADAJĄ JEDNOCZEŚNIE!';
+    document.getElementById('question').innerText = data.q;
+
+    const fb = document.getElementById('feedback-banner');
+    if (alreadyAnswered) {
+        fb.className = 'feedback-wait';
+        fb.innerText = 'Czekamy na pozostałych graczy…';
+    } else {
+        fb.innerText = '';
+        fb.className = '';
+    }
+
+    const isPf = data.format === 'pf';
+    document.getElementById('btn-5050').classList.toggle('hidden', isPf);
+    document.getElementById('btn-5050').disabled = onlineUsed5050 || isPf || alreadyAnswered;
+
+    renderOptions(data.o, (idx) => {
+        if (answeredLocked) return;
+        answeredLocked = true;
+        const btns = document.querySelectorAll('#options .opt-btn');
+        btns.forEach((b, i) => {
+            b.disabled = true;
+            if (i === idx) b.classList.add('selected');
+        });
+        document.getElementById('btn-5050').disabled = true;
+        document.getElementById('feedback-banner').className = 'feedback-wait';
+        document.getElementById('feedback-banner').innerText = 'Czekamy na pozostałych graczy…';
+        sfx.click();
+        socket.emit('submitAnswer', { choice: idx, index: onlineQuestionIndex });
+    }, data.format || 'abcd');
+
+    if (alreadyAnswered) {
+        const btns = document.querySelectorAll('#options .opt-btn');
+        btns.forEach((b, i) => {
+            b.disabled = true;
+            if (prevChoice !== null && i === prevChoice) b.classList.add('selected');
+        });
+    }
+
+    const endsAtClient = data.endsAt
+        ? (data.endsAt + (data.serverNow ? (Date.now() - data.serverNow) : onlineClockOffsetMs))
+        : (Date.now() + data.timePerQ * 1000);
+    scheduleSyncWatchdog(endsAtClient);
+
+    startTimer(data.timePerQ, () => {
+        if (!answeredLocked) {
+            answeredLocked = true;
+            document.querySelectorAll('#options .opt-btn').forEach(b => { b.disabled = true; });
+            document.getElementById('btn-5050').disabled = true;
+            socket.emit('submitAnswer', { choice: -1, index: onlineQuestionIndex });
+        }
+    }, data.endsAt || null, data.serverNow || null);
+}
+
+function applyRoundReveal(data, isResync = false) {
+    clearInterval(timerInterval);
+    clearSyncWatchdog();
+    cancelPregameCountdown();
+    answeredLocked = true;
+    onlineState = data.state;
+    renderOnlineScoreboard(data.state);
+
+    const btns = document.querySelectorAll('#options .opt-btn');
+    btns.forEach(b => { b.disabled = true; });
+    if (btns[data.correctIndex]) btns[data.correctIndex].classList.add('correct');
+
+    // Pokaż przy każdej odpowiedzi, kto co zaznaczył (już po ujawnieniu poprawnej odpowiedzi!)
+    const noAnswerPlayers = [];
+    data.results.forEach(r => {
+        if (r.choice >= 0 && btns[r.choice]) {
+            let votersWrap = btns[r.choice].querySelector('.opt-voters');
+            if (!votersWrap) {
+                votersWrap = document.createElement('div');
+                votersWrap.className = 'opt-voters';
+                btns[r.choice].appendChild(votersWrap);
+            }
+            const chip = document.createElement('span');
+            chip.className = 'voter-chip ' + (r.correct ? 'ok' : 'bad');
+            chip.innerText = `${r.avatar || '🥂'} ${r.name}`;
+            votersWrap.appendChild(chip);
+        } else {
+            noAnswerPlayers.push(`${r.avatar || '🥂'} ${r.name}`);
+        }
+    });
+
+    const me = data.results.find(r => r.id === socket.id);
+    const fb = document.getElementById('feedback-banner');
+    if (me) {
+        if (me.choice >= 0 && me.choice !== data.correctIndex && btns[me.choice]) {
+            btns[me.choice].classList.add('wrong');
+        }
+        if (me.correct) {
+            fb.className = 'feedback-ok';
+            const multTag = data.multiplier === 2 ? ' • FINAŁ ×2!' : '';
+            fb.innerText = `✅ Brawo! +${me.pointsEarned} pkt${multTag}`;
+            if (!isResync) {
+                showPointsPopup(data.multiplier === 2 ? `+${me.pointsEarned} ×2! 🔥` : `+${me.pointsEarned} pkt`);
+                sfx.correct();
+                launchBurst(data.multiplier === 2 ? 3 : 1);
+            }
+        } else {
+            fb.className = 'feedback-bad';
+            fb.innerText = me.choice === -1 ? '⏱️ Koniec czasu!' : '❌ Błędna odpowiedź!';
+            if (!isResync) sfx.wrong();
+        }
+        if (noAnswerPlayers.length > 0) {
+            fb.innerText += `  •  ⏱️ Bez odpowiedzi: ${noAnswerPlayers.join(', ')}`;
+        }
+    }
+}
+
+// Po powrocie z innej karty / odblokowaniu telefonu od razu zsynchronizuj stan gry z serwerem!
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && mode === 'online' && onlineRoomCode && socket && socket.connected) {
+        socket.emit('syncRoom');
+    }
+});
+
 if (socket) {
+    socket.on('disconnect', () => {
+        if (onlineRoomCode) {
+            wasDisconnected = true;
+            showToast('⚠️ Utracono połączenie — ponowne łączenie…');
+        }
+    });
+
+    socket.on('connect', () => {
+        if (hasConnectedOnce && onlineRoomCode && mode === 'online') {
+            socket.emit('rejoinRoom', { code: onlineRoomCode, playerToken: PLAYER_TOKEN }, (res) => {
+                if (res && res.ok) {
+                    if (wasDisconnected) {
+                        showToast('✅ Połączono ponownie!');
+                        wasDisconnected = false;
+                    }
+                } else {
+                    onlineRoomCode = null;
+                    onlineState = null;
+                    clearInterval(timerInterval);
+                    clearSyncWatchdog();
+                    showToast('Pokój został już zamknięty — wróciłeś do menu.');
+                    showScreen('screen-start');
+                }
+            });
+        }
+        hasConnectedOnce = true;
+    });
+
+    socket.on('roomSync', (sync) => {
+        if (!sync || !sync.ok) return;
+        onlineState = sync.state;
+        onlineUsed5050 = Boolean(sync.myUsed5050);
+
+        if (sync.status === 'lobby') {
+            cancelPregameCountdown();
+            clearInterval(timerInterval);
+            clearSyncWatchdog();
+            gameEnded = false;
+            renderLobby(sync.state);
+            showScreen('screen-lobby');
+        } else if (sync.status === 'playing' && sync.question) {
+            applyQuestionStart(sync.question, {
+                alreadyAnswered: sync.myAnswered,
+                prevChoice: sync.myChoice
+            });
+        } else if (sync.status === 'reveal' && sync.question && sync.reveal) {
+            applyQuestionStart(sync.question, {
+                alreadyAnswered: true,
+                prevChoice: sync.myChoice
+            });
+            applyRoundReveal(sync.reveal, true);
+        } else if (sync.status === 'ended' && sync.end) {
+            clearInterval(timerInterval);
+            clearSyncWatchdog();
+            gameEnded = true;
+            const isHost = sync.state.hostId === socket.id;
+            renderEndScreen(sync.end.ranking, sync.end.totalQuestions, sync.end.reason, isHost, sync.end.challenge || null);
+        }
+    });
+
     socket.on('roomState', (state) => {
         onlineState = state;
         if (state.status === 'lobby') {
@@ -2385,45 +2629,7 @@ if (socket) {
     });
 
     socket.on('questionStart', (data) => {
-        answeredLocked = false;
-        onlineState = data.state;
-        renderOnlineScoreboard(data.state);
-        setFinalRoundUI(!!data.isFinalRound);
-
-        const catInfo = KATEGORIE[data.category] || KATEGORIE.all;
-        document.getElementById('q-category').innerText = `${catInfo.ikona} ${catInfo.nazwa}`;
-        document.getElementById('q-progress').innerText = `Pytanie ${data.index + 1} / ${data.total}`;
-        document.getElementById('turn-indicator').innerText = 'WSZYSCY ODPOWIADAJĄ JEDNOCZEŚNIE!';
-        document.getElementById('question').innerText = data.q;
-        document.getElementById('feedback-banner').innerText = '';
-        document.getElementById('feedback-banner').className = '';
-        const isPf = data.format === 'pf';
-        document.getElementById('btn-5050').classList.toggle('hidden', isPf);
-        document.getElementById('btn-5050').disabled = onlineUsed5050 || isPf;
-
-        renderOptions(data.o, (idx) => {
-            if (answeredLocked) return;
-            answeredLocked = true;
-            const btns = document.querySelectorAll('#options .opt-btn');
-            btns.forEach((b, i) => {
-                b.disabled = true;
-                if (i === idx) b.classList.add('selected');
-            });
-            document.getElementById('btn-5050').disabled = true;
-            document.getElementById('feedback-banner').className = 'feedback-wait';
-            document.getElementById('feedback-banner').innerText = 'Czekamy na pozostałych graczy…';
-            sfx.click();
-            socket.emit('submitAnswer', { choice: idx });
-        });
-
-        startTimer(data.timePerQ, () => {
-            if (!answeredLocked) {
-                answeredLocked = true;
-                document.querySelectorAll('#options .opt-btn').forEach(b => { b.disabled = true; });
-                document.getElementById('btn-5050').disabled = true;
-                socket.emit('submitAnswer', { choice: -1 });
-            }
-        });
+        applyQuestionStart(data);
     });
 
     socket.on('playerAnswered', (info) => {
@@ -2439,60 +2645,12 @@ if (socket) {
     });
 
     socket.on('roundReveal', (data) => {
-        clearInterval(timerInterval);
-        answeredLocked = true;
-        onlineState = data.state;
-        renderOnlineScoreboard(data.state);
-
-        const btns = document.querySelectorAll('#options .opt-btn');
-        btns.forEach(b => { b.disabled = true; });
-        if (btns[data.correctIndex]) btns[data.correctIndex].classList.add('correct');
-
-        // Pokaż przy każdej odpowiedzi, kto co zaznaczył (już po ujawnieniu poprawnej odpowiedzi!)
-        const noAnswerPlayers = [];
-        data.results.forEach(r => {
-            if (r.choice >= 0 && btns[r.choice]) {
-                let votersWrap = btns[r.choice].querySelector('.opt-voters');
-                if (!votersWrap) {
-                    votersWrap = document.createElement('div');
-                    votersWrap.className = 'opt-voters';
-                    btns[r.choice].appendChild(votersWrap);
-                }
-                const chip = document.createElement('span');
-                chip.className = 'voter-chip ' + (r.correct ? 'ok' : 'bad');
-                chip.innerText = `${r.avatar || '🥂'} ${r.name}`;
-                votersWrap.appendChild(chip);
-            } else {
-                noAnswerPlayers.push(`${r.avatar || '🥂'} ${r.name}`);
-            }
-        });
-
-        const me = data.results.find(r => r.id === socket.id);
-        const fb = document.getElementById('feedback-banner');
-        if (me) {
-            if (me.choice >= 0 && me.choice !== data.correctIndex && btns[me.choice]) {
-                btns[me.choice].classList.add('wrong');
-            }
-            if (me.correct) {
-                fb.className = 'feedback-ok';
-                const multTag = data.multiplier === 2 ? ' • FINAŁ ×2!' : '';
-                fb.innerText = `✅ Brawo! +${me.pointsEarned} pkt${multTag}`;
-                showPointsPopup(data.multiplier === 2 ? `+${me.pointsEarned} ×2! 🔥` : `+${me.pointsEarned} pkt`);
-                sfx.correct();
-                launchBurst(data.multiplier === 2 ? 3 : 1);
-            } else {
-                fb.className = 'feedback-bad';
-                fb.innerText = me.choice === -1 ? '⏱️ Koniec czasu!' : '❌ Błędna odpowiedź!';
-                sfx.wrong();
-            }
-            if (noAnswerPlayers.length > 0) {
-                fb.innerText += `  •  ⏱️ Bez odpowiedzi: ${noAnswerPlayers.join(', ')}`;
-            }
-        }
+        applyRoundReveal(data, false);
     });
 
     socket.on('gameEnded', (data) => {
         clearInterval(timerInterval);
+        clearSyncWatchdog();
         gameEnded = true;
         onlineState = data.state;
         sfx.fanfare();
@@ -2503,6 +2661,7 @@ if (socket) {
 
     socket.on('backToLobby', (state) => {
         cancelPregameCountdown();
+        clearSyncWatchdog();
         clearInterval(timerInterval);
         closeLeaveModal();
         gameEnded = false;
@@ -2597,6 +2756,7 @@ function rematch() {
 
 function backToMenu() {
     cancelPregameCountdown();
+    clearSyncWatchdog();
     clearInterval(timerInterval);
     clearTimeout(localNextTimer);
     localNextTimer = null;
