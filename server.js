@@ -501,6 +501,7 @@ function buildRevealPayload(room) {
             choice: ans ? ans.choice : -1,
             correct: ans ? ans.correct : false,
             pointsEarned: ans ? ans.pointsEarned : 0,
+            elapsedSec: (ans && ans.choice >= 0 && typeof ans.elapsedSec === 'number') ? ans.elapsedSec : null,
             score: p.score,
             streak: p.streak
         };
@@ -801,6 +802,10 @@ io.on('connection', (socket) => {
     socket.emit('customQuestionsUpdated', customQuestions);
     socket.emit('hallOfFameUpdated', hallOfFame);
 
+    socket.on('getPublicRooms', () => {
+        socket.emit('publicRoomsUpdate', getPublicRoomsList());
+    });
+
     socket.on('createRoom', (data, cb) => {
         if (rooms.size >= MAX_ROOMS) {
             if (typeof cb === 'function') cb({ ok: false, error: 'Serwer ma maksymalną liczbę pokoi — spróbuj za chwilę.' });
@@ -969,7 +974,8 @@ io.on('connection', (socket) => {
             player.streak = 0;
         }
 
-        room.roundAnswers.set(socket.id, { choice, correct, pointsEarned, multiplier });
+        const savedElapsed = choice >= 0 ? Math.max(0.1, Number(elapsedSec.toFixed(1))) : null;
+        room.roundAnswers.set(socket.id, { choice, correct, pointsEarned, multiplier, elapsedSec: savedElapsed });
         socket.emit('answerAck', {
             choice,
             locked: true

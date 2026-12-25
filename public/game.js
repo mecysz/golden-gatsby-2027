@@ -1712,6 +1712,9 @@ function switchTab(newTab) {
     document.getElementById('panel-local').classList.toggle('hidden', newTab !== 'local');
     document.getElementById('panel-online').classList.toggle('hidden', newTab !== 'online');
     setStatus('');
+    if (newTab === 'online' && socket && socket.connected) {
+        socket.emit('getPublicRooms');
+    }
 }
 
 function renderLocalPlayersInputs() {
@@ -2277,10 +2280,14 @@ function hostStartGame() {
 }
 
 function leaveOnlineRoom() {
-    if (socket) socket.emit('leaveRoom');
+    if (socket) {
+        socket.emit('leaveRoom');
+        if (socket.connected) socket.emit('getPublicRooms');
+    }
     onlineRoomCode = null;
     onlineState = null;
     clearInterval(timerInterval);
+    clearSyncWatchdog();
     gameEnded = false;
     showScreen('screen-start');
 }
@@ -2492,7 +2499,8 @@ function applyRoundReveal(data, isResync = false) {
             }
             const chip = document.createElement('span');
             chip.className = 'voter-chip ' + (r.correct ? 'ok' : 'bad');
-            chip.innerText = `${r.avatar || '🥂'} ${r.name}`;
+            const timeStr = (typeof r.elapsedSec === 'number') ? ` • ${r.elapsedSec.toFixed(1)}s` : '';
+            chip.innerText = `${r.avatar || '🥂'} ${r.name}${timeStr}`;
             votersWrap.appendChild(chip);
         } else {
             noAnswerPlayers.push(`${r.avatar || '🥂'} ${r.name}`);
@@ -2525,10 +2533,14 @@ function applyRoundReveal(data, isResync = false) {
     }
 }
 
-// Po powrocie z innej karty / odblokowaniu telefonu od razu zsynchronizuj stan gry z serwerem!
+// Po powrocie z innej karty / odblokowaniu telefonu od razu zsynchronizuj stan gry lub listę pokojów!
 document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && mode === 'online' && onlineRoomCode && socket && socket.connected) {
-        socket.emit('syncRoom');
+    if (document.visibilityState === 'visible' && socket && socket.connected) {
+        if (mode === 'online' && onlineRoomCode) {
+            socket.emit('syncRoom');
+        } else {
+            socket.emit('getPublicRooms');
+        }
     }
 });
 
@@ -2541,6 +2553,7 @@ if (socket) {
     });
 
     socket.on('connect', () => {
+        socket.emit('getPublicRooms');
         if (hasConnectedOnce && onlineRoomCode && mode === 'online') {
             socket.emit('rejoinRoom', { code: onlineRoomCode, playerToken: PLAYER_TOKEN }, (res) => {
                 if (res && res.ok) {
