@@ -4,17 +4,20 @@
     --gold-3: #b38728;
     --gold-4: #fbf5b7;
     --gold-5: #aa771c;
-    --gold-gradient: linear-gradient(120deg, #bf953f, #fcf6ba, #b38728, #fbf5b7, #aa771c);
-    --bg-deep: #070709;
-    --card-bg: rgba(12, 12, 16, 0.88);
-    --card-border: rgba(212, 175, 55, 0.55);
-    --text-main: #f8f5ec;
-    --text-muted: #b5ad98;
+    --gold-gradient: linear-gradient(120deg, #bf953f 0%, #fcf6ba 30%, #d4af37 55%, #fbf5b7 80%, #aa771c 100%);
+    --bg-deep: #060609;
+    --card-bg: linear-gradient(165deg, rgba(22, 20, 30, 0.86) 0%, rgba(10, 10, 15, 0.91) 100%);
+    --card-border: rgba(212, 175, 55, 0.58);
+    --card-specular: inset 0 1px 0 rgba(252, 246, 186, 0.28), inset 0 -1px 0 rgba(170, 119, 28, 0.16);
+    --text-main: #faf7ef;
+    --text-muted: #cdc5b0;
     --ok: #2ecc71;
-    --ok-bg: rgba(46, 204, 113, 0.2);
-    --bad: #e74c3c;
-    --bad-bg: rgba(231, 76, 60, 0.2);
-    --shadow-gold: 0 18px 60px rgba(0, 0, 0, 0.75), 0 0 36px rgba(212, 175, 55, 0.22);
+    --ok-bg: rgba(46, 204, 113, 0.22);
+    --bad: #f06558;
+    --bad-bg: rgba(231, 76, 60, 0.22);
+    --shadow-gold: 0 24px 70px rgba(0, 0, 0, 0.78), 0 0 42px rgba(212, 175, 55, 0.20), var(--card-specular);
+    --ring-focus: #fcf6ba;
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 *, *::before, *::after {
@@ -36,8 +39,10 @@ html, body {
     position: fixed;
     inset: 0;
     background:
-        radial-gradient(ellipse at 50% 0%, rgba(212, 175, 55, 0.14) 0%, transparent 55%),
-        radial-gradient(circle at center, #15141a 0%, #050507 100%);
+        radial-gradient(ellipse 70% 45% at 50% 0%, rgba(212, 175, 55, 0.16) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 15% 85%, rgba(114, 72, 204, 0.08) 0%, transparent 65%),
+        radial-gradient(ellipse 50% 40% at 85% 80%, rgba(212, 175, 55, 0.08) 0%, transparent 65%),
+        radial-gradient(circle at center, #14121b 0%, #050508 100%);
     z-index: -2;
 }
 
@@ -1613,5 +1618,153 @@ h1.hero-year {
     .code-value {
         font-size: 2.1rem;
         letter-spacing: 7px;
+    }
+}
+
+/* =========================================================
+   UI/UX PRO MAX POLISH: GLASS, SHINE, FOCUS, ACCESSIBILITY
+   ========================================================= */
+.gold-card {
+    background: var(--card-bg);
+    backdrop-filter: blur(22px) saturate(135%);
+    -webkit-backdrop-filter: blur(22px) saturate(135%);
+    border-radius: 20px;
+}
+
+.gold-card::-webkit-scrollbar {
+    width: 6px;
+}
+.gold-card::-webkit-scrollbar-track {
+    background: transparent;
+}
+.gold-card::-webkit-scrollbar-thumb {
+    background: rgba(212, 175, 55, 0.35);
+    border-radius: 999px;
+}
+.gold-card::-webkit-scrollbar-thumb:hover {
+    background: rgba(252, 246, 186, 0.55);
+}
+
+/* Stała szerokość cyfr w timerach i wynikach (zero drgania layoutu!) */
+.countdown,
+#q-timer-num,
+.sc-val,
+.pod-score,
+.public-room-count,
+.code-value {
+    font-variant-numeric: tabular-nums;
+}
+
+.q-container {
+    text-wrap: balance;
+    letter-spacing: 0.1px;
+}
+
+.subtitle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+}
+.subtitle::before,
+.subtitle::after {
+    content: "";
+    width: 24px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(252, 246, 186, 0.65));
+}
+.subtitle::after {
+    background: linear-gradient(90deg, rgba(252, 246, 186, 0.65), transparent);
+}
+
+/* Połyskujący przycisk główny (Gold Shimmer Sweep) */
+.btn-gold {
+    position: relative;
+    overflow: hidden;
+    min-height: 44px;
+    transition: transform 0.2s var(--ease-spring), filter 0.2s, box-shadow 0.2s;
+}
+.btn-gold::after {
+    content: "";
+    position: absolute;
+    top: -40%;
+    left: -60%;
+    width: 45%;
+    height: 180%;
+    background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+    transform: rotate(22deg);
+    transition: left 0.55s var(--ease-spring);
+    pointer-events: none;
+}
+.btn-gold:hover:not(:disabled)::after {
+    left: 130%;
+}
+.btn-gold:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 28px rgba(212, 175, 55, 0.48);
+}
+.btn-gold:active:not(:disabled),
+.btn-outline:active:not(:disabled),
+.opt-btn:active:not(:disabled),
+.tab-btn:active:not(:disabled),
+.icon-btn:active:not(:disabled) {
+    transform: scale(0.985);
+}
+
+.btn-outline {
+    min-height: 42px;
+}
+
+.opt-btn {
+    min-height: 54px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.opt-btn:hover:not(:disabled) {
+    box-shadow: 0 8px 24px rgba(212, 175, 55, 0.18), inset 0 1px 0 rgba(252, 246, 186, 0.22);
+}
+
+.icon-btn {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(252, 246, 186, 0.16);
+}
+
+.score-chip {
+    backdrop-filter: blur(8px);
+}
+
+.public-room-item {
+    transition: transform 0.18s var(--ease-spring), border-color 0.2s, background 0.2s;
+}
+.public-room-item:hover {
+    border-color: var(--gold-2);
+    background: rgba(212, 175, 55, 0.09);
+    transform: translateY(-1px);
+}
+
+.select-gold,
+.input-gold {
+    min-height: 42px;
+}
+
+/* Wyraźny fokus klawiatury (WCAG Focus-Visible!) */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 2px solid var(--ring-focus);
+    outline-offset: 2px;
+}
+
+/* Szacunek dla preferencji mniejszej liczby animacji */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+    .gold-card,
+    h1.hero-year,
+    .final-round-banner,
+    .queue-pulse,
+    .pregame-ring {
+        animation: none !important;
     }
 }
