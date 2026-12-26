@@ -2,7 +2,13 @@
    GOLDEN GATSBY 2027 — LOGIKA KLIENTA (LOKALNY + ONLINE)
    ========================================================= */
 
-const socket = typeof io === 'function' ? io() : null;
+const socket = typeof io === 'function' ? io({
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 800,
+    reconnectionDelayMax: 4000,
+    timeout: 20000
+}) : null;
 
 // --- DŹWIĘK (Web Audio API: SFX + MUZYKA GATSBY) ---
 let audioCtx = null;
@@ -1561,6 +1567,22 @@ function confirmHostReturnToLobby() {
     if (socket) socket.emit('returnToLobby');
 }
 
+function setOnlineRoomCode(code) {
+    onlineRoomCode = code || null;
+    try {
+        if (onlineRoomCode) sessionStorage.setItem('gg2027_room', onlineRoomCode);
+        else sessionStorage.removeItem('gg2027_room');
+    } catch (e) {}
+}
+
+function getSavedRoomCode() {
+    try {
+        return sessionStorage.getItem('gg2027_room') || null;
+    } catch (e) {
+        return null;
+    }
+}
+
 function confirmLeaveToMenu() {
     closeLeaveModal();
     cancelPregameCountdown();
@@ -1572,7 +1594,7 @@ function confirmLeaveToMenu() {
     gameEnded = false;
     if (mode === 'online' && socket) {
         socket.emit('leaveRoom');
-        onlineRoomCode = null;
+        setOnlineRoomCode(null);
         onlineState = null;
         if (socket.connected) socket.emit('getPublicRooms');
     }
@@ -2309,7 +2331,7 @@ function createOnlineRoom(isPublic = false) {
     socket.emit('createRoom', { name, avatar: selectedAvatar, isPublic: !!isPublic, password, playerToken: PLAYER_TOKEN }, (res) => {
         if (res && res.ok) {
             if (pwInput) pwInput.value = '';
-            onlineRoomCode = res.code;
+            setOnlineRoomCode(res.code);
             mode = 'online';
             setStatus('');
             showScreen('screen-lobby');
@@ -2336,7 +2358,7 @@ async function joinPublicRoom(code, hasPassword = false) {
     setStatus('Dołączanie do pokoju...');
     socket.emit('joinRoom', { name, code, avatar: selectedAvatar, password, playerToken: PLAYER_TOKEN }, (res) => {
         if (res && res.ok) {
-            onlineRoomCode = res.code;
+            setOnlineRoomCode(res.code);
             mode = 'online';
             setStatus('');
             showScreen('screen-lobby');
@@ -2362,7 +2384,7 @@ async function joinOnlineRoom(retryWithPassword = false) {
     setStatus('Dołączanie...');
     socket.emit('joinRoom', { name, code, avatar: selectedAvatar, password, playerToken: PLAYER_TOKEN }, (res) => {
         if (res && res.ok) {
-            onlineRoomCode = res.code;
+            setOnlineRoomCode(res.code);
             mode = 'online';
             setStatus('');
             showScreen('screen-lobby');
@@ -2402,7 +2424,7 @@ function leaveOnlineRoom() {
         socket.emit('leaveRoom');
         if (socket.connected) socket.emit('getPublicRooms');
     }
-    onlineRoomCode = null;
+    setOnlineRoomCode(null);
     onlineState = null;
     clearInterval(timerInterval);
     clearSyncWatchdog();
@@ -2685,20 +2707,27 @@ if (socket) {
 
     socket.on('connect', () => {
         socket.emit('getPublicRooms');
-        if (hasConnectedOnce && onlineRoomCode && mode === 'online') {
-            socket.emit('rejoinRoom', { code: onlineRoomCode, playerToken: PLAYER_TOKEN }, (res) => {
+        const rejoinCode = onlineRoomCode || getSavedRoomCode();
+        if (rejoinCode) {
+            socket.emit('rejoinRoom', { code: rejoinCode, playerToken: PLAYER_TOKEN }, (res) => {
                 if (res && res.ok) {
+                    setOnlineRoomCode(res.code);
+                    mode = 'online';
                     if (wasDisconnected) {
                         showToast('✅ Połączono ponownie!');
                         wasDisconnected = false;
+                    } else if (!hasConnectedOnce) {
+                        showToast('✅ Wróciłeś do aktywnej gry!');
                     }
                 } else {
-                    onlineRoomCode = null;
-                    onlineState = null;
-                    clearInterval(timerInterval);
-                    clearSyncWatchdog();
-                    showToast('Pokój został już zamknięty — wróciłeś do menu.');
-                    showScreen('screen-start');
+                    setOnlineRoomCode(null);
+                    if (hasConnectedOnce && onlineRoomCode) {
+                        onlineState = null;
+                        clearInterval(timerInterval);
+                        clearSyncWatchdog();
+                        showToast('Pokój został już zamknięty — wróciłeś do menu.');
+                        showScreen('screen-start');
+                    }
                 }
             });
         }
@@ -2764,7 +2793,7 @@ if (socket) {
         cancelPregameCountdown();
         clearSyncWatchdog();
         clearInterval(timerInterval);
-        onlineRoomCode = null;
+        setOnlineRoomCode(null);
         onlineState = null;
         gameEnded = false;
         showScreen('screen-start');
@@ -2958,7 +2987,7 @@ function backToMenu() {
     gameEnded = false;
     if (mode === 'online' && socket) {
         socket.emit('leaveRoom');
-        onlineRoomCode = null;
+        setOnlineRoomCode(null);
         onlineState = null;
         if (socket.connected) socket.emit('getPublicRooms');
     }

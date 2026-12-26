@@ -7,7 +7,11 @@ const app = express();
 const http = require('http').Server(app);
 const io = require('socket.io')(http, {
     pingInterval: 15000,
-    pingTimeout: 25000
+    pingTimeout: 45000,
+    connectionStateRecovery: {
+        maxDisconnectionDuration: 2 * 60 * 1000,
+        skipMiddlewares: true
+    }
 });
 const { WIELKA_BAZA_PYTAN, PYTANIA_PF, KATEGORIE } = require('./public/pytania');
 
@@ -15,9 +19,17 @@ const IS_PROD = process.env.NODE_ENV === 'production';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const MAX_ROOMS = 80;
 const ROOM_IDLE_MS = 30 * 60 * 1000;
-const RECONNECT_GRACE_MS = 45 * 1000;
+const RECONNECT_GRACE_MS = 120 * 1000;
 const REACTION_COOLDOWN_MS = 600;
 const MAX_HOF_SCORE_PER_SUBMIT = 6000;
+
+// Zabezpieczenie procesu — pojedynczy niespodziewany błąd nie wywali serwera i aktywnych pokojów
+process.on('unhandledRejection', (err) => {
+    console.error('[UNHANDLED REJECTION]', err);
+});
+process.on('uncaughtException', (err) => {
+    console.error('[UNCAUGHT EXCEPTION]', err);
+});
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
@@ -672,7 +684,7 @@ function leaveCurrentRoom(socket, isDisconnect = false) {
         return;
     }
 
-    // Daj 45 sekund na ponowne połączenie (np. blokada ekranu na telefonie / chwilowy lag Wi-Fi)
+    // Daj 2 minuty na ponowne połączenie (blokada ekranu na telefonie / słabe Wi-Fi / przypadkowe F5)
     player.connected = false;
     clearPlayerDisconnectTimer(player);
 
