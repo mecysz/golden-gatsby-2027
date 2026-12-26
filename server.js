@@ -276,6 +276,14 @@ app.get('/api/hall-of-fame', (req, res) => {
 });
 
 app.post('/api/hall-of-fame', writeLimiter, (req, res) => {
+    // Na produkcji publiczny Hall of Fame przyjmuje wyłącznie wyniki online liczone przez serwer
+    // (blokuje fałszywe wpisy wysyłane z przeglądarki / curl).
+    if (IS_PROD) {
+        return res.status(403).json({
+            ok: false,
+            error: 'Publiczny Hall of Fame zapisuje wyłącznie wyniki gier online.'
+        });
+    }
     const entries = Array.isArray(req.body?.entries) ? req.body.entries.slice(0, 8) : [];
     if (entries.length === 0) {
         return res.status(400).json({ ok: false, error: 'Brak wyników do zapisania.' });

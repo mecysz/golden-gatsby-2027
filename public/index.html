@@ -7,9 +7,15 @@
     <meta name="description" content="Sylwestrowy quiz imprezowy online i lokalnie: pokoje na kod QR, kolejka bez kodu, Prawda/Fałsz, własne pytania, muzyka stereo i pokaz fajerwerków 2027!">
     <meta name="theme-color" content="#0b0b0f">
     <meta property="og:title" content="Golden Gatsby 2027 — Quiz Sylwestrowy">
-    <meta property="og:description" content="Dołącz do pokoju na telefonie lub zagrajcie razem na jednym ekranie! 135+ pytań, runda finałowa ×2, muzyka i fajerwerki.">
+    <meta property="og:description" content="Dołącz do pokoju na telefonie lub zagrajcie razem na jednym ekranie! 291 pytań, Prawda/Fałsz, runda finałowa ×2, muzyka i fajerwerki.">
     <meta property="og:type" content="website">
-    <meta name="twitter:card" content="summary">
+    <meta property="og:image" content="https://newyearquiz-x3w0.onrender.com/og-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Golden Gatsby 2027 — Quiz Sylwestrowy">
+    <meta name="twitter:description" content="Dołącz do pokoju na telefonie lub zagrajcie razem na jednym ekranie! 291 pytań, runda finałowa ×2 i fajerwerki.">
+    <meta name="twitter:image" content="https://newyearquiz-x3w0.onrender.com/og-preview.jpg">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0b0f'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='40'%3E%F0%9F%A5%82%3C/text%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -302,6 +308,9 @@
             <button class="close-x" onclick="closeCustomEditor()" title="Zamknij">×</button>
         </div>
         <p class="modal-desc" style="margin-top: 6px;">Pytania zapisują się na serwerze i od razu działają na wszystkich telefonach w grze!</p>
+        <div id="cq-admin-note" class="hidden" style="background: rgba(212, 175, 55, 0.12); border: 1px solid rgba(212, 175, 55, 0.45); color: var(--gold-2); padding: 8px 12px; border-radius: 10px; font-size: 0.8rem; font-weight: 700; margin-bottom: 10px;">
+            🔒 Edycja globalnych pytań „O nas” wymaga hasła administratora.
+        </div>
 
         <div class="editor-form">
             <input type="text" id="cq-question" class="input-gold" maxlength="220" placeholder="Np. Kto zasnął pierwszy na ostatniej domówce?">
@@ -335,7 +344,7 @@
             <h3 class="modal-title" style="margin: 0;">🏆 Hall of Fame — Rekordy</h3>
             <button class="close-x" onclick="closeHallOfFame()" title="Zamknij">×</button>
         </div>
-        <p class="modal-desc" style="margin-top: 6px;">Top 10 najlepszych wyników zapisanych na serwerze tej nocy!</p>
+        <p class="modal-desc" style="margin-top: 6px;">Top 10 najlepszych wyników gier online — liczone bezpośrednio przez serwer!</p>
         <div class="podium-list" id="hof-list" style="max-height: 340px; overflow-y: auto;"></div>
         <div class="btn-row" style="justify-content: space-between; margin-top: 14px;">
             <button class="btn-outline" id="hof-clear-btn" onclick="clearHallOfFame()" style="padding: 8px 14px; font-size: 0.76rem; color: #ff8c80; border-color: rgba(231, 76, 60, 0.45);">🗑️ Wyczyść tablicę</button>

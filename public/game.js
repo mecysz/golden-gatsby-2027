@@ -1717,6 +1717,8 @@ function renderAvatarPicker() {
 // --- EDYTOR WŁASNYCH PYTAŃ ("O NAS / NASZ 2026") ---
 function openCustomEditor() {
     document.getElementById('custom-editor-modal').classList.remove('hidden');
+    const adminNote = document.getElementById('cq-admin-note');
+    if (adminNote) adminNote.classList.toggle('hidden', !serverInfo.adminProtected);
     renderCustomQuestionsList();
 }
 
@@ -2174,12 +2176,28 @@ function finishLocalGame() {
             accuracy: Math.round((pl.correctCount / localState.qPerPlayer) * 100)
         }));
 
-    // Zapisz wyniki lokalnej gry do Hall of Fame na serwerze
-    fetch('/api/hall-of-fame', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode: 'local', entries: ranking })
-    }).catch(() => {});
+    // Lokalne wyniki zapisujemy w przeglądarce (localStorage) — publiczny Hall of Fame na produkcji
+    // przyjmuje wyłącznie wyniki online liczone po stronie serwera (ochrona przed fałszowaniem rekordów).
+    try {
+        const key = 'gg2027_local_hof';
+        const prev = JSON.parse(localStorage.getItem(key) || '[]');
+        const next = [
+            ...(Array.isArray(prev) ? prev : []),
+            ...ranking.map(p => ({ ...p, mode: 'lokalnie', date: new Date().toISOString() }))
+        ]
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 10);
+        localStorage.setItem(key, JSON.stringify(next));
+    } catch (e) {}
+
+    // W środowisku deweloperskim (localhost) nadal możesz zapisywać lokalne testy na serwerze
+    if (['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+        fetch('/api/hall-of-fame', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mode: 'local', entries: ranking })
+        }).catch(() => {});
+    }
 
     renderEndScreen(ranking, localState.qPerPlayer, null, true);
 }
