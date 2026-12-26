@@ -74,7 +74,7 @@ html, body {
 }
 
 .floating-emoji .em {
-    font-size: 2.2rem;
+    font-size: 2.6rem;
     line-height: 1;
 }
 
@@ -1753,20 +1753,42 @@ select:focus-visible {
     outline-offset: 2px;
 }
 
-/* Szacunek dla preferencji mniejszej liczby animacji */
+/* Szacunek dla preferencji mniejszej liczby animacji — wyłączamy tylko dekoracyjne pętle,
+   NIE usuwamy reakcji emoji (.floating-emoji) ani komunikatów (+pkt .points-pop)! */
 @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-    }
     .gold-card,
     h1.hero-year,
     .final-round-banner,
     .queue-pulse,
-    .pregame-ring {
+    .pregame-ring,
+    .pod-crown,
+    .dust-dot {
         animation: none !important;
     }
+    .dust-dot {
+        display: none;
+    }
+    .floating-emoji {
+        animation: emojiFadeReduced 2.4s ease-out forwards !important;
+        bottom: 18vh;
+    }
+    .points-pop {
+        animation: pointsFadeReduced 1.4s ease-out forwards !important;
+    }
+}
+
+@keyframes emojiFadeReduced {
+    0% { opacity: 0; }
+    12% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+@keyframes pointsFadeReduced {
+    0% { opacity: 0; }
+    15% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { opacity: 0; }
 }
 
 /* =========================================================
