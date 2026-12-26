@@ -155,7 +155,67 @@ const WIELKA_BAZA_PYTAN = [
     { k: "sport", d: "latwe", q: "Ile punktów wart jest rzut zza linii w koszykówce?", o: ["1", "2", "3", "4"], a: 2 },
     { k: "sport", d: "srednie", q: "Która polska tenisistka wygrała wielokrotnie French Open (Roland Garros)?", o: ["Agnieszka Radwańska", "Iga Świątek", "Magda Linette", "Magdalena Fręch"], a: 1 },
     { k: "sport", d: "srednie", q: "Z jakiego kraju wywodzi się formuła gier planszowych 'Catan' (Osadnicy z Catanu)?", o: ["USA", "Niemcy", "Polska", "Szwecja"], a: 1 },
-    { k: "sport", d: "srednie", q: "Jaka maksymalna liczba punktów jest możliwa w jednej idealnej partii kręgli?", o: ["200", "250", "300", "350"], a: 2 }
+    { k: "sport", d: "srednie", q: "Jaka maksymalna liczba punktów jest możliwa w jednej idealnej partii kręgli?", o: ["200", "250", "300", "350"], a: 2 },
+
+    // --- NOWE PYTANIA IMPREZOWE: SYLWESTER (8) ---
+    { k: "sylwester", d: "latwe", q: "Co według przesądu należy robić w pierwszych sekundach Nowego Roku, żeby nie zabrakło pieniędzy?", o: ["Mieć banknot w portfelu/kieszeni", "Zjeść cytrynę", "Otworzyć wszystkie okna", "Wyłączyć telefon"], a: 0 },
+    { k: "sylwester", d: "latwe", q: "Jak nazywa się popularny polski sylwestrowy toast, gdy odlicza się ostatnie 10 sekund?", o: ["Happy New Year / Szczęśliwego Nowego Roku!", "Na zdrowie po raz pierwszy!", "Wesołych Świąt!", "Do zobaczenia jutro!"], a: 0 },
+    { k: "sylwester", d: "latwe", q: "Z czego tradycyjnie robi się 'zimne ognie', które trzymamy w ręku w Sylwestra?", o: ["Z cienkiego drutu pokrytego masą iskrzącą", "Z plastiku i brokatu", "Z papieru i soli", "Z samego magnezu"], a: 0 },
+    { k: "sylwester", d: "latwe", q: "Ile sekund trwa pełna minuta, którą wszyscy głośno odliczają tuż przed północą?", o: ["50", "60", "90", "100"], a: 1 },
+    { k: "sylwester", d: "srednie", q: "W którym australijskim mieście odbywa się jeden z najsłynniejszych pokazów fajerwerków przy porcie i moście?", o: ["Melbourne", "Perth", "Sydney", "Brisbane"], a: 2 },
+    { k: "sylwester", d: "latwe", q: "Jaki kolor stroju kojarzy się w Brazylii z przyciąganiem pokoju i dobrego startu w Nowy Rok?", o: ["Biały", "Czarny", "Fioletowy", "Pomarańczowy"], a: 0 },
+    { k: "sylwester", d: "latwe", q: "Które postanowienie noworoczne od lat znajduje się na szczycie światowych list?", o: ["Zacząć ćwiczyć / schudnąć", "Kupić helikopter", "Nauczyć się łaciny", "Zmienić nazwisko"], a: 0 },
+    { k: "sylwester", d: "latwe", q: "W jakiej temperaturze najlepiej podawać szampana lub prosecco, żeby nie wystrzelił sam z siebie?", o: ["Mocno schłodzonego (ok. 6–8°C)", "W temperaturze pokojowej", "Lekko podgrzanego", "Zamrożonego na kostkę"], a: 0 },
+
+    // --- NOWE PYTANIA IMPREZOWE: FILM & MUZYKA (8) ---
+    { k: "kultura", d: "latwe", q: "Jak nazywa się magiczna szkoła, do której uczęszcza Harry Potter?", o: ["Hogwart", "Mordor", "Narnia", "Rivendell"], a: 0 },
+    { k: "kultura", d: "latwe", q: "Który bohater kreskówki mieszka w ananasie na dnie oceanu?", o: ["SpongeBob Kanciastoporty", "Scooby-Doo", "Pikachu", "Jerry"], a: 0 },
+    { k: "kultura", d: "latwe", q: "Kto zaśpiewał wielki hit 'All I Want for Christmas Is You'?", o: ["Céline Dion", "Mariah Carey", "Whitney Houston", "Beyoncé"], a: 1 },
+    { k: "kultura", d: "latwe", q: "W jakim filmie Disneya pojawia się bałwan Olaf i piosenka 'Mam tę moc'?", o: ["Zaplątani", "Kraina Lodu (Frozen)", "Vaiana", "Zwierzogród"], a: 1 },
+    { k: "kultura", d: "latwe", q: "Jak nazywa się słynny serial o grupie znajomych z Nowego Jorku (Rachel, Ross, Monica, Chandler, Joey, Phoebe)?", o: ["Jak poznałem waszą matkę", "Przyjaciele (Friends)", "Teoria wielkiego podrywu", "Biuro"], a: 1 },
+    { k: "kultura", d: "srednie", q: "Który film z 2023 roku o kultowej lalce wywołał różową falę na całym świecie?", o: ["Oppenheimer", "Barbie", "Wonka", "Wicked"], a: 1 },
+    { k: "kultura", d: "latwe", q: "Jaką nazwę nosi słynny festiwal muzyczny i filmowy, a zarazem dzielnica Los Angeles z białym napisem na wzgórzu?", o: ["Beverly Hills", "Hollywood", "Malibu", "Santa Monica"], a: 1 },
+    { k: "kultura", d: "latwe", q: "Która gra mobilno-komputerowa polega na szukaniu 'Impostora' na statku kosmicznym?", o: ["Brawl Stars", "Among Us", "Roblox", "Valorant"], a: 1 },
+
+    // --- NOWE PYTANIA IMPREZOWE: ŚWIAT & CIEKAWOSTKI (8) ---
+    { k: "swiat", d: "latwe", q: "Jak nazywa się najsłynniejsza wieża w Londynie, kojarzona z wielkim dzwonem zegarowym?", o: ["Big Ben", "Wieża Eiffla", "Burj Khalifa", "Sagrada Familia"], a: 0 },
+    { k: "swiat", d: "latwe", q: "Z jakiego kraju pochodzi IKEA?", o: ["Norwegia", "Finlandia", "Szwecja", "Dania"], a: 2 },
+    { k: "swiat", d: "latwe", q: "W jakim państwie znajdują się słynne kanały i gondole w Wenecji?", o: ["Grecja", "Włochy", "Chorwacja", "Hiszpania"], a: 1 },
+    { k: "swiat", d: "srednie", q: "Jak nazywa się najwyższy budynek na świecie (w Dubaju)?", o: ["Empire State Building", "Burj Khalifa", "Shanghai Tower", "Lotte World Tower"], a: 1 },
+    { k: "swiat", d: "latwe", q: "Który kraj słynie z kwitnących wiśni (sakura), mangi i sushi?", o: ["Chiny", "Korea Południowa", "Japonia", "Tajlandia"], a: 2 },
+    { k: "swiat", d: "latwe", q: "Jaka waluta obowiązuje w Stanach Zjednoczonych?", o: ["Euro", "Funt", "Dolar amerykański", "Frank"], a: 2 },
+    { k: "swiat", d: "latwe", q: "W którym kraju leży popularne wakacyjne miasto Barcelona?", o: ["Portugalia", "Hiszpania", "Włochy", "Francja"], a: 1 },
+    { k: "swiat", d: "latwe", q: "Które polskie miasto słynie z Neptuna, Długiego Targu i położenia nad Bałtykiem?", o: ["Kraków", "Wrocław", "Gdańsk", "Poznań"], a: 2 },
+
+    // --- NOWE PYTANIA IMPREZOWE: JEDZENIE & DRINKI (8) ---
+    { k: "jedzenie", d: "latwe", q: "Z jakiego kraju pochodzi kultowa zupa ramen?", o: ["Chiny", "Japonia", "Tajlandia", "Włochy"], a: 1 },
+    { k: "jedzenie", d: "latwe", q: "Jak nazywa się słynny włoski deser z kawą, biszkoptami i serem mascarpone?", o: ["Panna cotta", "Tiramisu", "Cannoli", "Crème brûlée"], a: 1 },
+    { k: "jedzenie", d: "latwe", q: "Który owoc jest głównym składnikiem klasycznego soku w drinku 'Cuba Libre' (oprócz rumu i coli)?", o: ["Truskawka", "Limonka", "Ananas", "Mango"], a: 1 },
+    { k: "jedzenie", d: "latwe", q: "Z jakiego warzywa robi się tradycyjną meksykańską salsę i keczup?", o: ["Papryka", "Pomidor", "Burak", "Cebula"], a: 1 },
+    { k: "jedzenie", d: "latwe", q: "Co tradycyjnie dodaje się do gorącej czekolady zimą, żeby unosiło się na wierzchu?", o: ["Pianki marshmallow", "Ogórek kiszony", "Rukola", "Sezam"], a: 0 },
+    { k: "jedzenie", d: "latwe", q: "Który ser jest klasycznie używany jako baza na pizzę Margherita?", o: ["Cheddar", "Mozzarella", "Gorgonzola", "Parmezan"], a: 1 },
+    { k: "jedzenie", d: "latwe", q: "Jak nazywa się popularny francuski rogalik z ciasta francuskiego jadany do kawy?", o: ["Baguette", "Croissant", "Brioche", "Macaron"], a: 1 },
+    { k: "jedzenie", d: "latwe", q: "Która przyprawa sprawia, że pierniki mają swój charakterystyczny świąteczny aromat?", o: ["Cynamon", "Koper", "Majeranek", "Oregano"], a: 0 },
+
+    // --- NOWE PYTANIA IMPREZOWE: NAUKA & HISTORIA (8) ---
+    { k: "nauka", d: "latwe", q: "Które zwierzę jest najszybszym ptakiem w locie nurkowym na świecie?", o: ["Orzeł bielik", "Sokół wędrowny", "Jaskółka", "Koliber"], a: 1 },
+    { k: "nauka", d: "latwe", q: "Ile dni ma zwykły (nieprzestępny) rok?", o: ["360", "364", "365", "366"], a: 2 },
+    { k: "nauka", d: "latwe", q: "Co jest największą gwiazdą w naszym Układzie Słonecznym?", o: ["Księżyc", "Słońce", "Jowisz", "Wenus"], a: 1 },
+    { k: "nauka", d: "latwe", q: "Jak nazywa się sieć społecznościowa z ikoną niebieskiego ptaka (obecnie zmienioną na 'X')?", o: ["Instagram", "Twitter", "Snapchat", "TikTok"], a: 1 },
+    { k: "nauka", d: "latwe", q: "Który zmysł człowieka pozwala wyczuwać słodki, słony i kwaśny?", o: ["Węch", "Smak", "Słuch", "Dotyk"], a: 1 },
+    { k: "nauka", d: "srednie", q: "Ile kości (w przybliżeniu) ma szkielet dorosłego człowieka?", o: ["106", "206", "306", "406"], a: 1 },
+    { k: "nauka", d: "latwe", q: "Który ocean jest największy na Ziemi?", o: ["Atlantycki", "Indyjski", "Spokojny (Pacyfik)", "Arktyczny"], a: 2 },
+    { k: "nauka", d: "latwe", q: "W jakiej temperaturze (°C) zamarza czysta woda przy normalnym ciśnieniu?", o: ["-10°C", "0°C", "4°C", "10°C"], a: 1 },
+
+    // --- NOWE PYTANIA IMPREZOWE: SPORT & GRY (8) ---
+    { k: "sport", d: "latwe", q: "Ile trwa klasyczny mecz piłki nożnej (bez doliczonego czasu i dogrywki)?", o: ["60 minut", "80 minut", "90 minut", "100 minut"], a: 2 },
+    { k: "sport", d: "latwe", q: "Jak nazywa się najsłynniejszy klubowy turniej piłkarski w Europie?", o: ["Liga Mistrzów (Champions League)", "Super Bowl", "NBA Finals", "Wimbledon"], a: 0 },
+    { k: "sport", d: "latwe", q: "W której grze planszowej kupuje się ulice, buduje domki i hotele oraz pobiera czynsz?", o: ["Scrabble", "Monopoly", "Uno", "Chińczyk"], a: 1 },
+    { k: "sport", d: "latwe", q: "Ile kart liczy standardowa talia do pokera lub brydża (bez jokerów)?", o: ["36", "48", "52", "60"], a: 2 },
+    { k: "sport", d: "latwe", q: "Który kolor kartki w piłce nożnej oznacza natychmiastowe usunięcie zawodnika z boiska?", o: ["Żółta", "Zielona", "Czerwona", "Niebieska"], a: 2 },
+    { k: "sport", d: "latwe", q: "W którym sporcie Robert Lewandowski jest jedną z największych polskich gwiazd?", o: ["Tenis", "Piłka nożna", "Siatkówka", "Skoki narciarskie"], a: 1 },
+    { k: "sport", d: "latwe", q: "Jak nazywa się najbardziej znany turniej tenisowy rozgrywany na trawie w Londynie?", o: ["US Open", "Roland Garros", "Wimbledon", "Australian Open"], a: 2 },
+    { k: "sport", d: "latwe", q: "Co oznacza rzut 'Strike' w kręglach?", o: ["Strącenie wszystkich 10 kręgli pierwszym rzutem", "Strącenie połowy kręgli", "Rzut w rynnę", "Dogrywkę"], a: 0 }
 ];
 
 const PYTANIA_PF = [
@@ -205,7 +265,21 @@ const PYTANIA_PF = [
     { k: "sport", q: "Na klasycznej szachownicy znajdują się 64 pola.", o: ["Prawda", "Fałsz"], a: 0 },
     { k: "sport", q: "Letnie Igrzyska Olimpijskie 2024 odbyły się w Londynie.", o: ["Prawda", "Fałsz"], a: 1 },
     { k: "sport", q: "Adam Małysz zdobył 4 Kryształowe Kule w skokach narciarskich.", o: ["Prawda", "Fałsz"], a: 0 },
-    { k: "sport", q: "Mecz piłki nożnej składa się z dwóch połów po 60 minut każda.", o: ["Prawda", "Fałsz"], a: 1 }
+    { k: "sport", q: "Mecz piłki nożnej składa się z dwóch połów po 60 minut każda.", o: ["Prawda", "Fałsz"], a: 1 },
+
+    // --- DODATKOWE PYTANIA PRAWDA/FAŁSZ (12: 6P / 6F, po 2 na kategorię) ---
+    { k: "sylwester", q: "W Polsce 1 stycznia jest dniem ustawowo wolnym od pracy.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "sylwester", q: "Sylwester wypada zawsze 30 grudnia.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "swiat", q: "Stolicą Hiszpanii jest Barcelona.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "swiat", q: "Statua Wolności w Nowym Jorku była prezentem od Francji.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "nauka", q: "Błyskawica jest szybsza od dźwięku grzmotu.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "nauka", q: "Wodór jest najcięższym pierwiastkiem w układzie okresowym.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "kultura", q: "Serial 'Przyjaciele' (Friends) rozgrywa się w Nowym Jorku.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "kultura", q: "Głównym bohaterem serii filmów 'Piraci z Karaibów' jest Jack Reacher.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "jedzenie", q: "Pizza Margherita pochodzi z Włoch.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "jedzenie", q: "Klasyczne guacamole przygotowuje się głównie z zielonego ogórka.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "sport", q: "W grze Monopoly zbiera się pieniądze i kupuje nieruchomości.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "sport", q: "Standardowa talia kart bez jokerów liczy 60 kart.", o: ["Prawda", "Fałsz"], a: 1 }
 ];
 
 if (typeof module !== 'undefined' && module.exports) {
