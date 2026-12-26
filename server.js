@@ -88,13 +88,122 @@ app.get('/health', (req, res) => {
     res.status(200).send('ok');
 });
 
+// Czytelna trasa /admin do panelu statystyk
+app.get('/admin', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
+
 app.use('/api', apiLimiter);
 // Serwujemy WYŁĄCZNIE folder public/ — brak dostępu do server.js, *.json, package.json
 app.use(express.static(path.join(__dirname, 'public')));
 
 const CUSTOM_FILE = path.join(__dirname, 'custom_questions.json');
 const HOF_FILE = path.join(__dirname, 'hall_of_fame.json');
+const STATS_FILE = path.join(__dirname, 'stats.json');
 const MAX_HOF_ENTRIES = 10;
+const MAX_UNIQUE_VISITORS = 5000;
+const SERVER_STARTED_AT = Date.now();
+
+function getTodayKey() {
+    return new Date().toISOString().slice(0, 10);
+}
+
+function createFreshStats() {
+    return {
+        startedAt: new Date().toISOString(),
+        totalVisits: 0,
+        uniqueVisitors: [],
+        gamesStarted: 0,
+        gamesCompleted: 0,
+        modes: { onlineAbcd: 0, onlinePf: 0, localAbcd: 0, localPf: 0 },
+        totalAnswers: 0,
+        correctAnswers: 0,
+        reactionsSent: 0,
+        lifelines5050Used: 0,
+        categoryPlays: {},
+        peakOnline: 0,
+        peakPlayersInRooms: 0,
+        daily: {}
+    };
+}
+
+function loadStats() {
+    try {
+        if (!fs.existsSync(STATS_FILE)) return createFreshStats();
+        const raw = JSON.parse(fs.readFileSync(STATS_FILE, 'utf8'));
+        const fresh = createFreshStats();
+        return {
+            ...fresh,
+            ...raw,
+            modes: { ...fresh.modes, ...(raw.modes || {}) },
+            categoryPlays: raw.categoryPlays && typeof raw.categoryPlays === 'object' ? raw.categoryPlays : {},
+            daily: raw.daily && typeof raw.daily === 'object' ? raw.daily : {},
+            uniqueVisitors: Array.isArray(raw.uniqueVisitors) ? raw.uniqueVisitors.slice(-MAX_UNIQUE_VISITORS) : []
+        };
+    } catch (e) {
+        return createFreshStats();
+    }
+}
+
+let stats = loadStats();
+let statsSaveTimer = null;
+
+function saveStatsSoon() {
+    if (statsSaveTimer) return;
+    statsSaveTimer = setTimeout(() => {
+        statsSaveTimer = null;
+        try {
+            fs.writeFileSync(STATS_FILE, JSON.stringify(stats, null, 2), 'utf8');
+        } catch (e) {
+            console.error('Nie udało się zapisać stats.json:', e.message);
+        }
+    }, 1500);
+    if (statsSaveTimer.unref) statsSaveTimer.unref();
+}
+
+function getDayBucket(dayKey = getTodayKey()) {
+    if (!stats.daily[dayKey]) {
+        stats.daily[dayKey] = { visits: 0, games: 0 };
+        // Zachowuj tylko ostatnie 30 dni, żeby stats.json nie rósł bez końca
+        const keys = Object.keys(stats.daily).sort();
+        while (keys.length > 30) {
+            delete stats.daily[keys.shift()];
+        }
+    }
+    return stats.daily[dayKey];
+}
+
+function countNonAdminOnline() {
+    let count = 0;
+    for (const s of io.sockets.sockets.values()) {
+        if (!s.data.ignoreStats) count++;
+    }
+    return count;
+}
+
+function countNonAdminInRooms() {
+    let count = 0;
+    for (const room of rooms.values()) {
+        for (const p of room.players) {
+            if (p.connected !== false && !p.ignoreStats) count++;
+        }
+    }
+    return count;
+}
+
+function updateLivePeaks() {
+    const online = countNonAdminOnline();
+    const inRooms = countNonAdminInRooms();
+    let changed = false;
+    if (online > stats.peakOnline) { stats.peakOnline = online; changed = true; }
+    if (inRooms > stats.peakPlayersInRooms) { stats.peakPlayersInRooms = inRooms; changed = true; }
+    if (changed) saveStatsSoon();
+}
+
+function trackCategoryPlay(category) {
+    const catKey = (category && KATEGORIE[category]) ? category : 'all';
+    stats.categoryPlays[catKey] = (stats.categoryPlays[catKey] || 0) + 1;
+}
 const ALLOWED_AVATARS = [
     '🥂', '👑', '🪩', '😎', '🔥', '💎', '🎆', '🎇', '🧨',
     '🤠', '🧙', '🥷', '🤖', '👽', '🧛', '🦸', '🧚', '🧜', '🤡',
@@ -297,6 +406,145 @@ app.delete('/api/hall-of-fame', writeLimiter, requireAdminIfConfigured, (req, re
     saveHallOfFame();
     io.emit('hallOfFameUpdated', hallOfFame);
     res.json({ ok: true, hallOfFame });
+});
+
+// --- STATYSTYKI & PANEL ADMINA ---
+app.post('/api/track', apiLimiter, (req, res) => {
+    // Wyklucz właściciela / admina ze statystyk!
+    if (String(req.headers['x-ignore-stats'] || '') === '1' || req.body?.ignoreStats === true) {
+        return res.json({ ok: true, ignored: true });
+    }
+    const type = String(req.body?.type || '');
+    const day = getDayBucket();
+
+    if (type === 'visit') {
+        stats.totalVisits++;
+        day.visits++;
+        const vid = String(req.body?.visitorId || '').trim().slice(0, 64);
+        if (vid && !stats.uniqueVisitors.includes(vid)) {
+            stats.uniqueVisitors.push(vid);
+            if (stats.uniqueVisitors.length > MAX_UNIQUE_VISITORS) {
+                stats.uniqueVisitors.shift();
+            }
+        }
+        saveStatsSoon();
+    } else if (type === 'localGameStart') {
+        const fmt = req.body?.format === 'pf' ? 'localPf' : 'localAbcd';
+        stats.gamesStarted++;
+        stats.modes[fmt] = (stats.modes[fmt] || 0) + 1;
+        day.games++;
+        trackCategoryPlay(req.body?.category);
+        saveStatsSoon();
+    } else if (type === 'localGameComplete') {
+        stats.gamesCompleted++;
+        saveStatsSoon();
+    } else if (type === 'localAnswer') {
+        stats.totalAnswers++;
+        if (req.body?.correct === true) stats.correctAnswers++;
+        saveStatsSoon();
+    } else if (type === 'local5050') {
+        stats.lifelines5050Used++;
+        saveStatsSoon();
+    }
+    res.json({ ok: true });
+});
+
+app.post('/api/admin/login', writeLimiter, (req, res) => {
+    if (!ADMIN_PASSWORD) {
+        return res.json({ ok: true, protected: false });
+    }
+    const pw = String(req.body?.password || '');
+    if (pw !== ADMIN_PASSWORD) {
+        return res.status(401).json({ ok: false, error: 'Nieprawidłowe hasło administratora.' });
+    }
+    res.json({ ok: true, protected: true });
+});
+
+app.get('/api/admin/stats', requireAdminIfConfigured, (req, res) => {
+    const activeRooms = [];
+    for (const room of rooms.values()) {
+        const host = room.players.find(p => p.id === room.hostId) || room.players[0];
+        activeRooms.push({
+            code: room.code,
+            status: room.status,
+            isPublic: !!room.isPublic,
+            hasPassword: Boolean(room.password),
+            hostName: host ? host.name : '—',
+            playersCount: room.players.length,
+            connectedCount: room.players.filter(p => p.connected !== false).length,
+            format: room.settings.format || 'abcd',
+            category: room.settings.category || 'all',
+            qCount: room.settings.qCount || 10
+        });
+    }
+
+    // Ostatnie 7 dni do wykresu słupkowego
+    const last7Days = [];
+    for (let i = 6; i >= 0; i--) {
+        const d = new Date(Date.now() - i * 86400000);
+        const key = d.toISOString().slice(0, 10);
+        const label = d.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' });
+        const bucket = stats.daily[key] || { visits: 0, games: 0 };
+        last7Days.push({ key, label, visits: bucket.visits || 0, games: bucket.games || 0 });
+    }
+
+    const accuracy = stats.totalAnswers > 0
+        ? Math.round((stats.correctAnswers / stats.totalAnswers) * 100)
+        : 0;
+    const completionRate = stats.gamesStarted > 0
+        ? Math.round((stats.gamesCompleted / stats.gamesStarted) * 100)
+        : 0;
+
+    res.json({
+        ok: true,
+        adminProtected: Boolean(ADMIN_PASSWORD),
+        isProd: IS_PROD,
+        live: {
+            onlineNow: countNonAdminOnline(),
+            totalSockets: io.sockets.sockets.size,
+            activeRoomsCount: activeRooms.length,
+            publicRoomsCount: activeRooms.filter(r => r.isPublic && r.status === 'lobby').length,
+            playersInRooms: countNonAdminInRooms(),
+            uptimeSec: Math.floor((Date.now() - SERVER_STARTED_AT) / 1000)
+        },
+        totals: {
+            startedAt: stats.startedAt,
+            totalVisits: stats.totalVisits,
+            uniqueVisitors: stats.uniqueVisitors.length,
+            gamesStarted: stats.gamesStarted,
+            gamesCompleted: stats.gamesCompleted,
+            completionRate,
+            modes: stats.modes,
+            totalAnswers: stats.totalAnswers,
+            correctAnswers: stats.correctAnswers,
+            accuracy,
+            reactionsSent: stats.reactionsSent,
+            lifelines5050Used: stats.lifelines5050Used,
+            peakOnline: stats.peakOnline,
+            peakPlayersInRooms: stats.peakPlayersInRooms,
+            categoryPlays: stats.categoryPlays
+        },
+        last7Days,
+        activeRooms,
+        hallOfFame
+    });
+});
+
+app.post('/api/admin/stats/reset', writeLimiter, requireAdminIfConfigured, (req, res) => {
+    stats = createFreshStats();
+    saveStatsSoon();
+    res.json({ ok: true, message: 'Statystyki zostały wyzerowane.' });
+});
+
+app.delete('/api/admin/rooms/:code', writeLimiter, requireAdminIfConfigured, (req, res) => {
+    const code = String(req.params.code || '').trim().toUpperCase();
+    const room = rooms.get(code);
+    if (!room) return res.status(404).json({ ok: false, error: 'Nie znaleziono pokoju.' });
+    clearRoomTimers(room);
+    io.to(code).emit('kickedFromRoom', 'Administrator zamknął ten pokój.');
+    rooms.delete(code);
+    broadcastPublicRooms();
+    res.json({ ok: true });
 });
 
 const MAX_PLAYERS = 8;
@@ -605,6 +853,7 @@ function createRoom(hostSocket, hostName, hostAvatar = '🥂', isPublic = false,
             correctCount: 0,
             used5050: false,
             connected: true,
+            ignoreStats: Boolean(hostSocket.data.ignoreStats),
             disconnectTimer: null
         }],
         questions: [],
@@ -734,6 +983,17 @@ function startGame(room) {
         p.correctCount = 0;
         p.used5050 = false;
     });
+    // Liczymy grę tylko jeśli uczestniczy w niej przynajmniej 1 gracz spoza admina!
+    room.hasTrackedPlayers = room.players.some(p => !p.ignoreStats);
+    if (room.hasTrackedPlayers) {
+        stats.gamesStarted++;
+        const modeKey = room.settings.format === 'pf' ? 'onlinePf' : 'onlineAbcd';
+        stats.modes[modeKey] = (stats.modes[modeKey] || 0) + 1;
+        getDayBucket().games++;
+        trackCategoryPlay(room.settings.category);
+        updateLivePeaks();
+        saveStatsSoon();
+    }
     io.to(room.code).emit('gameStarted', {
         total: room.questions.length,
         settings: room.settings,
@@ -789,7 +1049,16 @@ function finishGame(room, reason = null) {
     clearRoomTimers(room);
     room.status = 'ended';
     const endPayload = buildEndPayload(room, reason);
-    recordScoresToHallOfFame(endPayload.ranking, 'online');
+    if (room.hasTrackedPlayers && !reason) {
+        stats.gamesCompleted++;
+        saveStatsSoon();
+    }
+    // Nie wpisujemy do publicznego Hall of Fame graczy z flagą ignoreStats (admina/właściciela)
+    const eligibleForHof = endPayload.ranking.filter(r => {
+        const pl = room.players.find(p => p.id === r.id);
+        return pl ? !pl.ignoreStats : true;
+    });
+    recordScoresToHallOfFame(eligibleForHof, 'online');
 
     // W grze solo (1 gracz) nie ma przegranego — nie losujemy „kary” dla samego siebie!
     if (endPayload.ranking.length >= 2) {
@@ -816,6 +1085,19 @@ function finishGame(room, reason = null) {
 }
 
 io.on('connection', (socket) => {
+    socket.data.ignoreStats = Boolean(socket.handshake.auth && socket.handshake.auth.ignoreStats);
+    updateLivePeaks();
+
+    socket.on('setIgnoreStats', (flag) => {
+        socket.data.ignoreStats = Boolean(flag);
+        const room = rooms.get(socket.data.roomCode);
+        if (room) {
+            const p = room.players.find(pl => pl.id === socket.id);
+            if (p) p.ignoreStats = Boolean(flag);
+        }
+        updateLivePeaks();
+    });
+
     // Wyślij aktualną listę otwartych pokojów i własnych pytań od razu po połączeniu
     socket.emit('publicRoomsUpdate', getPublicRoomsList());
     socket.emit('customQuestionsUpdated', customQuestions);
@@ -875,11 +1157,13 @@ io.on('connection', (socket) => {
             correctCount: 0,
             used5050: false,
             connected: true,
+            ignoreStats: Boolean(socket.data.ignoreStats),
             disconnectTimer: null
         });
         room.lastActiveAt = Date.now();
         socket.join(code);
         socket.data.roomCode = code;
+        updateLivePeaks();
 
         if (typeof cb === 'function') cb({ ok: true, code });
         io.to(code).emit('roomState', publicRoomState(room));
@@ -1017,6 +1301,11 @@ io.on('connection', (socket) => {
 
         const savedElapsed = choice >= 0 ? Math.max(0.1, Number(elapsedSec.toFixed(1))) : null;
         room.roundAnswers.set(socket.id, { choice, correct, pointsEarned, multiplier, elapsedSec: savedElapsed });
+        if (!player.ignoreStats && choice >= 0) {
+            stats.totalAnswers++;
+            if (correct) stats.correctAnswers++;
+            saveStatsSoon();
+        }
         socket.emit('answerAck', {
             choice,
             locked: true
@@ -1040,6 +1329,10 @@ io.on('connection', (socket) => {
         if (!player || !q || player.used5050 || q.format === 'pf') return;
 
         player.used5050 = true;
+        if (!player.ignoreStats) {
+            stats.lifelines5050Used++;
+            saveStatsSoon();
+        }
         const wrongIndices = [0, 1, 2, 3].filter(i => i !== q.a);
         const hideIndices = fisherYatesShuffle(wrongIndices).slice(0, 2);
         if (typeof cb === 'function') cb({ ok: true, hideIndices });
@@ -1054,6 +1347,10 @@ io.on('connection', (socket) => {
         const room = rooms.get(socket.data.roomCode);
         if (!room) return;
         const player = room.players.find(p => p.id === socket.id);
+        if (!socket.data.ignoreStats) {
+            stats.reactionsSent++;
+            saveStatsSoon();
+        }
         io.to(room.code).emit('reaction', {
             emoji,
             name: player ? player.name : 'Gość'

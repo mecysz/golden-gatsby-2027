@@ -2,12 +2,53 @@
    GOLDEN GATSBY 2027 — LOGIKA KLIENTA (LOKALNY + ONLINE)
    ========================================================= */
 
+// --- WYKLUCZENIE WŁAŚCICIELA / ADMINA ZE STATYSTYK ---
+(function applyNoStatsParam() {
+    try {
+        const p = new URLSearchParams(window.location.search).get('nostats');
+        if (p === '1') localStorage.setItem('gg2027_ignore_stats', '1');
+        else if (p === '0') localStorage.removeItem('gg2027_ignore_stats');
+    } catch (e) {}
+})();
+
+function isIgnoringStats() {
+    try {
+        return localStorage.getItem('gg2027_ignore_stats') === '1';
+    } catch (e) {
+        return false;
+    }
+}
+
+function getOrCreateVisitorId() {
+    try {
+        let id = localStorage.getItem('gg2027_vid');
+        if (!id) {
+            id = 'v_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+            localStorage.setItem('gg2027_vid', id);
+        }
+        return id;
+    } catch (e) {
+        return '';
+    }
+}
+
+function trackStat(type, payload = {}) {
+    if (isIgnoringStats()) return;
+    fetch('/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, ...payload }),
+        keepalive: true
+    }).catch(() => {});
+}
+
 const socket = typeof io === 'function' ? io({
     reconnection: true,
     reconnectionAttempts: Infinity,
     reconnectionDelay: 800,
     reconnectionDelayMax: 4000,
-    timeout: 20000
+    timeout: 20000,
+    auth: { ignoreStats: isIgnoringStats() }
 }) : null;
 
 // --- DŹWIĘK (Web Audio API: SFX + MUZYKA GATSBY) ---
@@ -2033,6 +2074,8 @@ function startLocalGame() {
     const timePerQ = parseInt(document.getElementById('local-time').value, 10);
     const allQs = prepareLocalPool(category, qPerPlayer * cleanPlayers.length, format);
 
+    trackStat('localGameStart', { format, category });
+
     localState = {
         players: cleanPlayers,
         qPerPlayer,
@@ -2116,6 +2159,10 @@ function handleLocalAnswer(choice) {
 
     if (btns[q.a]) btns[q.a].classList.add('correct');
 
+    if (choice >= 0) {
+        trackStat('localAnswer', { correct: choice === q.a });
+    }
+
     if (choice === q.a) {
         pl.streak++;
         pl.maxStreak = Math.max(pl.maxStreak, pl.streak);
@@ -2161,6 +2208,7 @@ function handleLocalAnswer(choice) {
 function finishLocalGame() {
     clearInterval(timerInterval);
     gameEnded = true;
+    trackStat('localGameComplete');
     sfx.fanfare();
     launchBurst(5);
 
@@ -2268,6 +2316,7 @@ function useLifeline5050() {
         const pl = localState.players[localState.turn];
         if (pl.used5050) return;
         pl.used5050 = true;
+        trackStat('local5050');
         document.getElementById('btn-5050').disabled = true;
         const wrong = [0, 1, 2, 3].filter(i => i !== currentQuestionData.a);
         const toHide = shuffle(wrong).slice(0, 2);
@@ -3088,6 +3137,14 @@ function backToMenu() {
     fetch('/api/hall-of-fame').then(r => r.json()).then(list => {
         if (Array.isArray(list)) hallOfFame = list;
     }).catch(() => {});
+
+    // Zlicz jedną wizytę na sesję (z pominięciem właściciela/admina)
+    try {
+        if (!isIgnoringStats() && sessionStorage.getItem('gg2027_visit_sent') !== '1') {
+            sessionStorage.setItem('gg2027_visit_sent', '1');
+            trackStat('visit', { visitorId: getOrCreateVisitorId() });
+        }
+    } catch (e) {}
 
     const params = new URLSearchParams(window.location.search);
     const roomParam = params.get('room');

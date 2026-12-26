@@ -2,5 +2,6 @@ node_modules/
 .DS_Store
 *.log
 hall_of_fame.json
+stats.json
 custom_questions.json
 ui-ux-pro-max-skill-main/
