@@ -159,36 +159,53 @@ const WIELKA_BAZA_PYTAN = [
 ];
 
 const PYTANIA_PF = [
+    // --- SYLWESTER (6: 3P / 3F) ---
     { k: "sylwester", q: "W Hiszpanii o północy w Sylwestra zjada się 12 winogron na szczęście.", o: ["Prawda", "Fałsz"], a: 0 },
     { k: "sylwester", q: "Australia (Sydney) jest pierwszym miejscem na świecie, które wita Nowy Rok.", o: ["Prawda", "Fałsz"], a: 1 },
     { k: "sylwester", q: "W Danii tradycyjnie tłucze się talerze o drzwi znajomych w sylwestrową noc.", o: ["Prawda", "Fałsz"], a: 0 },
     { k: "sylwester", q: "Prawdziwy szampan może pochodzić tylko z regionu Szampania we Francji.", o: ["Prawda", "Fałsz"], a: 0 },
-    { k: "sylwester", q: "W Japonii w Sylwestra uderza się w świątynny dzwon dokładnie 108 razy.", o: ["Prawda", "Fałsz"], a: 0 },
     { k: "sylwester", q: "Nazwa 'Sylwester' pochodzi od imienia rzymskiego cesarza.", o: ["Prawda", "Fałsz"], a: 1 },
-    { k: "sylwester", q: "W Kolumbii spaceruje się w Sylwestra z pustą walizką, żeby w nowym roku dużo podróżować.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "sylwester", q: "Tradycja opuszczania kuli na Times Square w Nowym Jorku zaczęła się dopiero po 2000 roku.", o: ["Prawda", "Fałsz"], a: 1 },
+
+    // --- ŚWIAT (6: 3P / 3F) ---
     { k: "swiat", q: "W Sudanie znajduje się więcej piramid niż w Egipcie.", o: ["Prawda", "Fałsz"], a: 0 },
     { k: "swiat", q: "Stolicą Australii jest Sydney.", o: ["Prawda", "Fałsz"], a: 1 },
     { k: "swiat", q: "Ośmiornica ma trzy serca.", o: ["Prawda", "Fałsz"], a: 0 },
-    { k: "swiat", q: "Francja ma najwięcej stref czasowych na świecie (licząc terytoria zamorskie).", o: ["Prawda", "Fałsz"], a: 0 },
     { k: "swiat", q: "Stolicą Brazylii jest Rio de Janeiro.", o: ["Prawda", "Fałsz"], a: 1 },
-    { k: "swiat", q: "Rekin wielorybi jest największą żyjącą rybą na Ziemi.", o: ["Prawda", "Fałsz"], a: 0 },
     { k: "swiat", q: "Wielki Mur Chiński jest dobrze widoczny gołym okiem z Księżyca.", o: ["Prawda", "Fałsz"], a: 1 },
-    { k: "swiat", q: "Pingwiny żyją naturalnie na biegunie północnym (w Arktyce).", o: ["Prawda", "Fałsz"], a: 1 },
     { k: "swiat", q: "Klocki LEGO zostały wynalezione w Danii.", o: ["Prawda", "Fałsz"], a: 0 },
-    { k: "nauka", q: "Błyskawica uderza częściej niż raz w to samo miejsce.", o: ["Prawda", "Fałsz"], a: 0 },
+
+    // --- NAUKA (6: 3P / 3F) ---
     { k: "nauka", q: "Człowiek po raz pierwszy wylądował na Księżycu w 1969 roku.", o: ["Prawda", "Fałsz"], a: 0 },
     { k: "nauka", q: "Złoto ma symbol chemiczny 'Ag'.", o: ["Prawda", "Fałsz"], a: 1 },
     { k: "nauka", q: "Szkło produkuje się głównie z piasku kwarcowego.", o: ["Prawda", "Fałsz"], a: 0 },
     { k: "nauka", q: "Woda wrze w niższej temperaturze wysoko w górach.", o: ["Prawda", "Fałsz"], a: 0 },
-    { k: "nauka", q: "Najmniejsza kość w ludzkim ciele znajduje się w uchu (strzemiączko).", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "nauka", q: "Wenus jest planetą położoną najbliżej Słońca.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "nauka", q: "Dźwięk rozchodzi się szybciej w próżni kosmicznej niż w powietrzu.", o: ["Prawda", "Fałsz"], a: 1 },
+
+    // --- KULTURA (6: 3P / 3F) ---
     { k: "kultura", q: "Zespół ABBA pochodzi ze Szwecji.", o: ["Prawda", "Fałsz"], a: 0 },
     { k: "kultura", q: "Leonardo DiCaprio zagrał główną rolę w filmie 'Wielki Gatsby' z 2013 roku.", o: ["Prawda", "Fałsz"], a: 0 },
     { k: "kultura", q: "Film 'Shrek' zdobył pierwszego w historii Oscara za najlepszy film animowany.", o: ["Prawda", "Fałsz"], a: 0 },
     { k: "kultura", q: "Beatlesi pochodzą z Londynu.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "kultura", q: "Autorem powieści 'Lalka' jest Henryk Sienkiewicz.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "kultura", q: "Seria 'Gwiezdne Wojny' powstała w latach 90.", o: ["Prawda", "Fałsz"], a: 1 },
+
+    // --- JEDZENIE (6: 3P / 3F) ---
     { k: "jedzenie", q: "Truskawka ma swoje nasiona na zewnątrz owocu.", o: ["Prawda", "Fałsz"], a: 0 },
     { k: "jedzenie", q: "Tequila jest tradycyjnie produkowana z kaktusa.", o: ["Prawda", "Fałsz"], a: 1 },
     { k: "jedzenie", q: "Banany z botanicznego punktu widzenia są jagodami.", o: ["Prawda", "Fałsz"], a: 0 },
-    { k: "sport", q: "W klasycznej partii kręgli maksymalny możliwy wynik to 300 punktów.", o: ["Prawda", "Fałsz"], a: 0 }
+    { k: "jedzenie", q: "Włoskie wino musujące Prosecco pochodzi z regionu Szampanii we Francji.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "jedzenie", q: "Głównym składnikiem tradycyjnego hummusu jest ciecierzyca.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "jedzenie", q: "Biała czekolada zawiera dużo proszku kakaowego.", o: ["Prawda", "Fałsz"], a: 1 },
+
+    // --- SPORT (6: 3P / 3F) ---
+    { k: "sport", q: "W klasycznej partii kręgli maksymalny możliwy wynik to 300 punktów.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "sport", q: "Drużyna siatkarska ma jednocześnie na boisku 7 zawodników.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "sport", q: "Na klasycznej szachownicy znajdują się 64 pola.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "sport", q: "Letnie Igrzyska Olimpijskie 2024 odbyły się w Londynie.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "sport", q: "Adam Małysz zdobył 4 Kryształowe Kule w skokach narciarskich.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "sport", q: "Mecz piłki nożnej składa się z dwóch połów po 60 minut każda.", o: ["Prawda", "Fałsz"], a: 1 }
 ];
 
 if (typeof module !== 'undefined' && module.exports) {

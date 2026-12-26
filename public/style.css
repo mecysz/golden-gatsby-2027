@@ -896,6 +896,31 @@ h1.hero-year {
     background: rgba(212, 175, 55, 0.14);
 }
 
+.lobby-player-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.kick-btn {
+    background: rgba(231, 76, 60, 0.18);
+    border: 1px solid rgba(231, 76, 60, 0.5);
+    color: #ff8c80;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 0;
+}
+
+.kick-btn:hover {
+    background: rgba(231, 76, 60, 0.35);
+}
+
 /* --- QUIZ --- */
 .quiz-topbar {
     display: flex;

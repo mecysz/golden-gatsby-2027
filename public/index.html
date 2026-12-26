@@ -250,6 +250,19 @@
 
 <div id="toast-container"></div>
 
+<!-- MODAL HASŁA (POKÓJ / ADMIN) — ZAMIAST WINDOW.PROMPT -->
+<div class="modal-backdrop hidden" id="password-modal" onclick="if (event.target === this) resolvePasswordModal(null)">
+    <div class="modal-card">
+        <h3 class="modal-title" id="pw-modal-title">Podaj hasło</h3>
+        <p class="modal-desc" id="pw-modal-desc"></p>
+        <input type="password" id="pw-modal-input" class="input-gold" maxlength="64" autocomplete="off" placeholder="Hasło" onkeydown="if (event.key === 'Enter') resolvePasswordModal(document.getElementById('pw-modal-input').value)">
+        <div class="btn-row" style="margin-top: 14px;">
+            <button class="btn-gold" onclick="resolvePasswordModal(document.getElementById('pw-modal-input').value)">Potwierdź</button>
+            <button class="btn-outline" onclick="resolvePasswordModal(null)">Anuluj</button>
+        </div>
+    </div>
+</div>
+
 <!-- MODAL POTWIERDZENIA WYJŚCIA / POWROTU DO LOBBY -->
 <div class="modal-backdrop hidden" id="leave-modal" onclick="if (event.target === this) closeLeaveModal()">
     <div class="modal-card">

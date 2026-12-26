@@ -326,6 +326,8 @@ function getPublicRoomsList() {
     const list = [];
     for (const room of rooms.values()) {
         if (!room.isPublic || room.status !== 'lobby' || room.players.length >= MAX_PLAYERS) continue;
+        // Nie pokazuj otwartego pokoju, w którym chwilowo wszyscy są rozłączeni
+        if (!room.players.some(p => p.connected !== false)) continue;
         const host = room.players.find(p => p.id === room.hostId) || room.players[0];
         list.push({
             code: room.code,
@@ -342,26 +344,6 @@ function getPublicRoomsList() {
 
 function broadcastPublicRooms() {
     io.emit('publicRoomsUpdate', getPublicRoomsList());
-}
-
-function startQueueCountdown() {
-    if (queueCountdownTimer) return;
-    queueCountdownSec = QUEUE_COUNTDOWN_SEC;
-    broadcastQueue();
-    queueCountdownTimer = setInterval(() => {
-        liveQueue = liveQueue.filter(s => s.connected);
-        if (liveQueue.length < 2) {
-            stopQueueCountdown();
-            broadcastQueue();
-            return;
-        }
-        queueCountdownSec--;
-        if (queueCountdownSec <= 0) {
-            launchQueueMatch();
-        } else {
-            broadcastQueue();
-        }
-    }, 1000);
 }
 
 function fisherYatesShuffle(arr) {
@@ -430,7 +412,6 @@ function publicRoomState(room) {
         code: room.code,
         hostId: room.hostId,
         status: room.status,
-        isQuick: !!room.isQuick,
         isPublic: !!room.isPublic,
         hasPassword: Boolean(room.password),
         settings: room.settings,
@@ -552,7 +533,10 @@ function sendSyncSnapshot(socket, room) {
         myChoice: myAnswer ? myAnswer.choice : null,
         myAnswered: Boolean(myAnswer)
     };
-    if (room.status === 'playing') {
+    if (room.status === 'countdown') {
+        base.countdownEndsAt = room.countdownEndsAt || Date.now();
+        base.serverNow = Date.now();
+    } else if (room.status === 'playing') {
         base.question = buildQuestionPayload(room);
     } else if (room.status === 'reveal') {
         base.question = buildQuestionPayload(room);
@@ -574,16 +558,16 @@ function clearRoomTimers(room) {
     }
 }
 
-function createRoom(hostSocket, hostName, isQuick = false, hostAvatar = '🥂', isPublic = false, password = '', hostToken = null) {
+function createRoom(hostSocket, hostName, hostAvatar = '🥂', isPublic = false, password = '', hostToken = null) {
     const code = generateRoomCode();
     const room = {
         code,
         hostId: hostSocket.id,
-        status: 'lobby', // lobby | playing | reveal | ended
-        isQuick,
+        status: 'lobby', // lobby | countdown | playing | reveal | ended
         isPublic: !!isPublic,
         password: String(password || '').trim().slice(0, 24),
         lastActiveAt: Date.now(),
+        countdownEndsAt: 0,
         settings: {
             qCount: 10,
             category: 'all',
@@ -666,13 +650,8 @@ function removePlayerFromRoom(room, playerId, reasonText = 'opuścił(a) pokój'
     io.to(room.code).emit('roomState', publicRoomState(room));
     if (room.isPublic) broadcastPublicRooms();
 
-    if (room.status === 'playing' || room.status === 'reveal') {
-        if (room.players.length < 2 && room.isQuick) {
-            clearRoomTimers(room);
-            finishGame(room, 'Przeciwnik rozłączył się');
-        } else if (room.status === 'playing' && allConnectedPlayersAnswered(room)) {
-            revealRound(room);
-        }
+    if (room.status === 'playing' && allConnectedPlayersAnswered(room)) {
+        revealRound(room);
     }
 }
 
@@ -696,7 +675,18 @@ function leaveCurrentRoom(socket, isDisconnect = false) {
     // Daj 45 sekund na ponowne połączenie (np. blokada ekranu na telefonie / chwilowy lag Wi-Fi)
     player.connected = false;
     clearPlayerDisconnectTimer(player);
+
+    // Jeśli gospodarz rozłączył się w lobby i są inni aktywni gracze — przekaż od razu hosta (bez 45s martwego pokoju!)
+    if (room.status === 'lobby' && room.hostId === socket.id) {
+        const nextConnected = room.players.find(p => p.connected !== false);
+        if (nextConnected) {
+            room.hostId = nextConnected.id;
+            io.to(code).emit('toast', `${nextConnected.name} przejął(ęła) rolę gospodarza 👑`);
+        }
+    }
+
     io.to(code).emit('roomState', publicRoomState(room));
+    if (room.isPublic) broadcastPublicRooms();
 
     // Jeśli to była aktywna runda i wszyscy POZOSTALI podłączeni już odpowiedzieli — nie blokuj ich!
     if (room.status === 'playing' && allConnectedPlayersAnswered(room)) {
@@ -715,7 +705,8 @@ function startGame(room) {
     room.lastActiveAt = Date.now();
     room.questions = prepareQuestions(room.settings.category, room.settings.qCount, room.settings.format);
     room.currentIndex = 0;
-    room.status = 'playing';
+    room.status = 'countdown';
+    room.countdownEndsAt = Date.now() + PREGAME_COUNTDOWN_MS;
     room.players.forEach(p => {
         p.score = 0;
         p.streak = 0;
@@ -727,6 +718,8 @@ function startGame(room) {
         total: room.questions.length,
         settings: room.settings,
         countdownMs: PREGAME_COUNTDOWN_MS,
+        countdownEndsAt: room.countdownEndsAt,
+        serverNow: Date.now(),
         state: publicRoomState(room)
     });
     if (room.isPublic) broadcastPublicRooms();
@@ -778,19 +771,25 @@ function finishGame(room, reason = null) {
     const endPayload = buildEndPayload(room, reason);
     recordScoresToHallOfFame(endPayload.ranking, 'online');
 
-    // Jedno wspólne wyzwanie losowane po stronie serwera — zmieniać może je TYLKO zwycięzca!
-    const picked = pickChallenge();
-    const isTie = endPayload.ranking.length >= 2 && endPayload.ranking[0].score === endPayload.ranking[1].score;
-    const winner = endPayload.ranking[0] || null;
-    const loser = endPayload.ranking.length >= 2 ? endPayload.ranking[endPayload.ranking.length - 1] : null;
-    room.currentChallenge = {
-        idx: picked.idx,
-        text: picked.text,
-        targetName: loser ? loser.name : '',
-        winnerId: winner ? winner.id : room.hostId,
-        winnerName: winner ? winner.name : '',
-        isTie
-    };
+    // W grze solo (1 gracz) nie ma przegranego — nie losujemy „kary” dla samego siebie!
+    if (endPayload.ranking.length >= 2) {
+        const picked = pickChallenge();
+        const topScore = endPayload.ranking[0].score;
+        const tiedWinners = endPayload.ranking.filter(p => p.score === topScore);
+        const isTie = tiedWinners.length >= 2;
+        const loser = endPayload.ranking[endPayload.ranking.length - 1];
+        room.currentChallenge = {
+            idx: picked.idx,
+            text: picked.text,
+            targetName: isTie ? '' : loser.name,
+            winnerIds: tiedWinners.map(p => p.id),
+            winnerId: tiedWinners[0].id,
+            winnerName: isTie ? tiedWinners.map(p => p.name).join(' & ') : tiedWinners[0].name,
+            isTie
+        };
+    } else {
+        room.currentChallenge = null;
+    }
     endPayload.challenge = room.currentChallenge;
 
     io.to(room.code).emit('gameEnded', endPayload);
@@ -813,7 +812,7 @@ io.on('connection', (socket) => {
         }
         leaveCurrentRoom(socket);
         const isPublic = Boolean(data?.isPublic);
-        const room = createRoom(socket, data?.name, false, data?.avatar, isPublic, data?.password, data?.playerToken);
+        const room = createRoom(socket, data?.name, data?.avatar, isPublic, data?.password, data?.playerToken);
         if (typeof cb === 'function') cb({ ok: true, code: room.code });
         io.to(room.code).emit('roomState', publicRoomState(room));
         if (isPublic) broadcastPublicRooms();
@@ -888,8 +887,11 @@ io.on('connection', (socket) => {
 
         // Przenieś rolę gospodarza, zwycięzcy wyzwania i odpowiedź z bieżącej rundy na nowy socket.id
         if (room.hostId === oldId) room.hostId = socket.id;
-        if (room.currentChallenge && room.currentChallenge.winnerId === oldId) {
-            room.currentChallenge.winnerId = socket.id;
+        if (room.currentChallenge) {
+            if (room.currentChallenge.winnerId === oldId) room.currentChallenge.winnerId = socket.id;
+            if (Array.isArray(room.currentChallenge.winnerIds)) {
+                room.currentChallenge.winnerIds = room.currentChallenge.winnerIds.map(id => id === oldId ? socket.id : id);
+            }
         }
         if (room.roundAnswers.has(oldId)) {
             const ans = room.roundAnswers.get(oldId);
@@ -927,12 +929,31 @@ io.on('connection', (socket) => {
     socket.on('rerollChallenge', () => {
         const room = rooms.get(socket.data.roomCode);
         if (!room || room.status !== 'ended' || !room.currentChallenge) return;
-        // Wyzwanie (karę) dla przegranego może zmienić TYLKO zwycięzca!
-        if (room.currentChallenge.winnerId !== socket.id) return;
+        const allowed = Array.isArray(room.currentChallenge.winnerIds)
+            ? room.currentChallenge.winnerIds
+            : [room.currentChallenge.winnerId];
+        // Wyzwanie może zmienić wyłącznie zwycięzca (lub którykolwiek z remisujących zwycięzców)!
+        if (!allowed.includes(socket.id)) return;
         const picked = pickChallenge(room.currentChallenge.idx);
         room.currentChallenge.idx = picked.idx;
         room.currentChallenge.text = picked.text;
         io.to(room.code).emit('challengeUpdated', room.currentChallenge);
+    });
+
+    socket.on('kickPlayer', (targetId) => {
+        const room = rooms.get(socket.data.roomCode);
+        if (!room || room.hostId !== socket.id) return;
+        if (!targetId || targetId === socket.id) return;
+        const target = room.players.find(p => p.id === targetId);
+        if (!target) return;
+
+        const targetSocket = io.sockets.sockets.get(targetId);
+        if (targetSocket) {
+            targetSocket.data.roomCode = null;
+            targetSocket.leave(room.code);
+            targetSocket.emit('kickedFromRoom', 'Gospodarz usunął Cię z pokoju.');
+        }
+        removePlayerFromRoom(room, targetId, 'został(a) usunięty(a) z pokoju');
     });
 
     socket.on('startGame', () => {

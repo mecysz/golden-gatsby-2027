@@ -1142,28 +1142,70 @@ function showPointsPopup(text) {
 
 let currentOnlineChallenge = null;
 
+let passwordModalResolver = null;
+
+function askPasswordModal(title, desc) {
+    return new Promise((resolve) => {
+        passwordModalResolver = resolve;
+        const modal = document.getElementById('password-modal');
+        const tEl = document.getElementById('pw-modal-title');
+        const dEl = document.getElementById('pw-modal-desc');
+        const inp = document.getElementById('pw-modal-input');
+        if (tEl) tEl.innerText = title || 'Podaj hasło';
+        if (dEl) dEl.innerText = desc || '';
+        if (inp) inp.value = '';
+        if (modal) modal.classList.remove('hidden');
+        setTimeout(() => inp && inp.focus(), 40);
+    });
+}
+
+function resolvePasswordModal(val) {
+    const modal = document.getElementById('password-modal');
+    if (modal) modal.classList.add('hidden');
+    if (passwordModalResolver) {
+        const fn = passwordModalResolver;
+        passwordModalResolver = null;
+        fn(val === null ? null : String(val));
+    }
+}
+
 function renderChallengeUI(ch) {
+    const box = document.getElementById('challenge-box');
     const lbl = document.getElementById('challenge-label');
     const txt = document.getElementById('challenge-text');
     const note = document.getElementById('challenge-note');
     const btn = document.getElementById('btn-reroll-challenge');
     if (!lbl || !txt || !btn) return;
 
+    if (mode === 'online' && ch === null) {
+        // Gra solo online — nie ma przegranego, więc ukrywamy karę/zadanie
+        if (box) box.classList.add('hidden');
+        return;
+    }
+    if (box) box.classList.remove('hidden');
+
     if (mode === 'online' && ch) {
         currentOnlineChallenge = ch;
-        lbl.innerText = ch.targetName
-            ? `🎲 ZADANIE DLA: ${ch.targetName.toUpperCase()}`
-            : '🎲 WYZWANIE SYLWESTROWE';
+        lbl.innerText = ch.isTie
+            ? '🎲 REMIS — WSPÓLNE WYZWANIE'
+            : (ch.targetName ? `🎲 ZADANIE DLA: ${ch.targetName.toUpperCase()}` : '🎲 WYZWANIE SYLWESTROWE');
         txt.innerText = ch.text;
 
-        const isWinner = socket && ch.winnerId === socket.id;
+        const allowedWinners = Array.isArray(ch.winnerIds) ? ch.winnerIds : [ch.winnerId];
+        const isWinner = socket && allowedWinners.includes(socket.id);
         btn.classList.toggle('hidden', !isWinner);
         if (note) {
-            note.innerText = isWinner
-                ? '👑 Jako zwycięzca możesz zmienić zadanie dla przegranego!'
-                : (ch.winnerName
-                    ? `Tylko zwycięzca (${ch.winnerName}) może zmienić to zadanie.`
-                    : 'To zadanie wylosował serwer — wszyscy widzą to samo.');
+            if (isWinner) {
+                note.innerText = ch.isTie
+                    ? '👑 Remis na szczycie — możesz zmienić wspólne zadanie!'
+                    : '👑 Jako zwycięzca możesz zmienić zadanie dla przegranego!';
+            } else {
+                note.innerText = ch.isTie
+                    ? `Tylko remisujący zwycięzcy (${ch.winnerName}) mogą zmienić to zadanie.`
+                    : (ch.winnerName
+                        ? `Tylko zwycięzca (${ch.winnerName}) może zmienić to zadanie.`
+                        : 'To zadanie wylosował serwer — wszyscy widzą to samo.');
+            }
         }
     } else {
         lbl.innerText = lastPlacePlayerName
@@ -1176,7 +1218,10 @@ function renderChallengeUI(ch) {
 
 function rollPartyChallenge() {
     if (mode === 'online') {
-        if (socket && currentOnlineChallenge && currentOnlineChallenge.winnerId === socket.id) {
+        const allowed = currentOnlineChallenge
+            ? (Array.isArray(currentOnlineChallenge.winnerIds) ? currentOnlineChallenge.winnerIds : [currentOnlineChallenge.winnerId])
+            : [];
+        if (socket && allowed.includes(socket.id)) {
             socket.emit('rerollChallenge');
             sfx.click();
         }
@@ -1305,11 +1350,11 @@ function renderHallOfFame() {
 
 let adminPasswordCache = '';
 
-function getAdminHeaders(extra = {}) {
+async function getAdminHeaders(extra = {}) {
     const headers = { ...extra };
     if (serverInfo.adminProtected) {
         if (!adminPasswordCache) {
-            const entered = window.prompt('Podaj hasło administratora (ADMIN_PASSWORD):');
+            const entered = await askPasswordModal('Panel administratora', 'Podaj hasło administratora (ADMIN_PASSWORD):');
             if (entered === null) return null;
             adminPasswordCache = entered;
         }
@@ -1319,7 +1364,7 @@ function getAdminHeaders(extra = {}) {
 }
 
 async function clearHallOfFame() {
-    const headers = getAdminHeaders();
+    const headers = await getAdminHeaders();
     if (!headers) return;
     try {
         const res = await fetch('/api/hall-of-fame', { method: 'DELETE', headers });
@@ -1407,8 +1452,8 @@ function updateQuizBackButton() {
     if (!btn) return;
     if (mode === 'local') {
         btn.innerText = '← Menu';
-    } else if (onlineState && !onlineState.isQuick) {
-        btn.innerText = (onlineState.hostId === socket?.id) ? '← Lobby' : '← Wyjdź';
+    } else if (onlineState && onlineState.hostId === socket?.id) {
+        btn.innerText = '← Lobby';
     } else {
         btn.innerText = '← Wyjdź';
     }
@@ -1421,7 +1466,7 @@ function openLeaveModal() {
     const actions = document.getElementById('leave-modal-actions');
     actions.innerHTML = '';
 
-    const isPrivateHost = mode === 'online' && onlineState && !onlineState.isQuick && onlineState.hostId === socket?.id;
+    const isPrivateHost = mode === 'online' && onlineState && onlineState.hostId === socket?.id;
 
     if (mode === 'local') {
         title.innerText = 'Wrócić do menu?';
@@ -1472,6 +1517,7 @@ function confirmLeaveToMenu() {
         socket.emit('leaveRoom');
         onlineRoomCode = null;
         onlineState = null;
+        if (socket.connected) socket.emit('getPublicRooms');
     }
     showScreen('screen-start');
 }
@@ -1537,25 +1583,32 @@ function getAllQuestionsPool() {
 }
 
 function populateCategories() {
-    const allPool = getAllQuestionsPool();
-    const selects = [
-        document.getElementById('local-category'),
-        document.getElementById('online-category')
+    const localFmt = document.getElementById('local-format')?.value || 'abcd';
+    const onlineFmt = document.getElementById('online-format')?.value || 'abcd';
+    const abcdPool = getAllQuestionsPool();
+    const configs = [
+        { id: 'local-category', pool: localFmt === 'pf' ? PYTANIA_PF : abcdPool },
+        { id: 'online-category', pool: onlineFmt === 'pf' ? PYTANIA_PF : abcdPool }
     ];
-    selects.forEach(sel => {
+    configs.forEach(({ id, pool }) => {
+        const sel = document.getElementById(id);
         if (!sel) return;
         const prev = sel.value || 'all';
         sel.innerHTML = '';
         Object.values(KATEGORIE).forEach(cat => {
             const count = cat.id === 'all'
-                ? allPool.length
-                : allPool.filter(q => q.k === cat.id).length;
+                ? pool.length
+                : pool.filter(q => q.k === cat.id).length;
             const opt = document.createElement('option');
             opt.value = cat.id;
-            opt.innerText = `${cat.ikona} ${cat.nazwa} (${count})`;
+            opt.innerText = count > 0
+                ? `${cat.ikona} ${cat.nazwa} (${count})`
+                : `${cat.ikona} ${cat.nazwa} (0 — brak)`;
+            opt.disabled = (cat.id !== 'all' && count === 0);
             sel.appendChild(opt);
         });
-        if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+        const match = [...sel.options].find(o => o.value === prev && !o.disabled);
+        sel.value = match ? prev : 'all';
     });
     const cl = document.getElementById('custom-count-local');
     const co = document.getElementById('custom-count-online');
@@ -1652,7 +1705,7 @@ async function saveCustomQuestion() {
     const url = editingCustomId ? `/api/custom-questions/${editingCustomId}` : '/api/custom-questions';
     const method = editingCustomId ? 'PUT' : 'POST';
 
-    const headers = getAdminHeaders({ 'Content-Type': 'application/json' });
+    const headers = await getAdminHeaders({ 'Content-Type': 'application/json' });
     if (!headers) return;
 
     try {
@@ -1682,7 +1735,7 @@ async function saveCustomQuestion() {
 }
 
 async function deleteCustomQuestion(id) {
-    const headers = getAdminHeaders();
+    const headers = await getAdminHeaders();
     if (!headers) return;
     try {
         const res = await fetch(`/api/custom-questions/${id}`, { method: 'DELETE', headers });
@@ -1821,6 +1874,7 @@ function onLocalFormatChange() {
     const tSel = document.getElementById('local-time');
     if (fmt === 'pf') tSel.value = '10';
     else if (tSel.value === '10') tSel.value = '20';
+    populateCategories();
 }
 
 // --- GRA LOKALNA ---
@@ -2147,6 +2201,10 @@ function useLifelineTime() {
     if (answeredLocked || mode !== 'local') return;
     const pl = localState.players[localState.turn];
     if (pl.usedTime) return;
+    if (timeLeft > maxTimeForQ - 2) {
+        showToast('Poczekaj chwilę zanim użyjesz +10s!');
+        return;
+    }
     pl.usedTime = true;
     timeLeft += 10;
     maxTimeForQ = Math.max(maxTimeForQ, timeLeft);
@@ -2158,6 +2216,7 @@ function useLifelineTime() {
 // Skróty klawiszowe 1-4 / A-D oraz Escape do zamykania okien
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+        resolvePasswordModal(null);
         closeLeaveModal();
         closeCustomEditor();
         closeHallOfFame();
@@ -2202,7 +2261,7 @@ function createOnlineRoom(isPublic = false) {
     });
 }
 
-function joinPublicRoom(code, hasPassword = false) {
+async function joinPublicRoom(code, hasPassword = false) {
     if (!socket) return setStatus('Brak połączenia z serwerem.', true);
     ensureAudio();
     const name = saveOnlineName();
@@ -2212,7 +2271,7 @@ function joinPublicRoom(code, hasPassword = false) {
     }
     let password = '';
     if (hasPassword) {
-        const entered = window.prompt('Ten pokój jest chroniony hasłem. Podaj hasło:');
+        const entered = await askPasswordModal('Pokój chroniony hasłem', 'Podaj hasło, aby dołączyć do tego otwartego pokoju:');
         if (entered === null) return;
         password = entered.trim();
     }
@@ -2231,14 +2290,14 @@ function joinPublicRoom(code, hasPassword = false) {
     });
 }
 
-function joinOnlineRoom(retryWithPassword = false) {
+async function joinOnlineRoom(retryWithPassword = false) {
     if (!socket) return setStatus('Brak połączenia z serwerem.', true);
     ensureAudio();
     const name = saveOnlineName();
     const code = document.getElementById('join-code-input').value.trim().toUpperCase();
     let password = '';
     if (retryWithPassword) {
-        const entered = window.prompt('Ten pokój jest chroniony hasłem. Podaj hasło:');
+        const entered = await askPasswordModal('Pokój chroniony hasłem', 'Podaj hasło do pokoju:');
         if (entered === null) return;
         password = entered.trim();
     }
@@ -2264,6 +2323,7 @@ function hostUpdateSettings(formatChanged = false) {
     if (formatChanged) {
         if (fmt === 'pf') tSel.value = '10';
         else if (tSel.value === '10') tSel.value = '20';
+        populateCategories();
     }
     socket.emit('updateSettings', {
         format: fmt,
@@ -2358,7 +2418,18 @@ function renderLobby(state) {
     state.players.forEach(p => {
         const chip = document.createElement('div');
         chip.className = 'lobby-player-chip' + (p.isHost ? ' host' : '');
-        chip.innerText = `${p.isHost ? '👑 ' : ''}${p.avatar || '🥂'} ${p.name}`;
+        const label = document.createElement('span');
+        label.innerText = `${p.isHost ? '👑 ' : ''}${p.avatar || '🥂'} ${p.name}`;
+        chip.appendChild(label);
+        if (isHost && p.id !== socket.id) {
+            const kick = document.createElement('button');
+            kick.type = 'button';
+            kick.className = 'kick-btn';
+            kick.innerText = '×';
+            kick.title = `Usuń gracza ${p.name}`;
+            kick.onclick = () => socket.emit('kickPlayer', p.id);
+            chip.appendChild(kick);
+        }
         list.appendChild(chip);
     });
 
@@ -2370,6 +2441,7 @@ function renderLobby(state) {
         fmtSel.value = state.settings.format || 'abcd';
         fmtSel.disabled = !isHost;
     }
+    populateCategories();
     catSel.value = state.settings.category;
     qSel.value = String(state.settings.qCount);
     tSel.value = String(state.settings.timePerQ);
@@ -2586,6 +2658,13 @@ if (socket) {
             gameEnded = false;
             renderLobby(sync.state);
             showScreen('screen-lobby');
+        } else if (sync.status === 'countdown') {
+            document.getElementById('reactions-bar').classList.remove('hidden');
+            document.getElementById('btn-extra-time').classList.add('hidden');
+            showScreen('screen-quiz');
+            renderOnlineScoreboard(sync.state);
+            document.getElementById('question').innerText = 'Przygotujcie się…';
+            document.getElementById('options').innerHTML = '';
         } else if (sync.status === 'playing' && sync.question) {
             applyQuestionStart(sync.question, {
                 alreadyAnswered: sync.myAnswered,
@@ -2613,7 +2692,25 @@ if (socket) {
         } else if (state.status === 'playing' || state.status === 'reveal') {
             renderOnlineScoreboard(state);
             updateQuizBackButton();
+            if (state.status === 'playing' && answeredLocked) {
+                const connected = state.players.filter(p => p.connected !== false);
+                const answeredCnt = connected.filter(p => p.answered).length;
+                document.getElementById('feedback-banner').innerText =
+                    `Odpowiedziało ${answeredCnt} / ${connected.length} graczy…`;
+            }
         }
+    });
+
+    socket.on('kickedFromRoom', (msg) => {
+        cancelPregameCountdown();
+        clearSyncWatchdog();
+        clearInterval(timerInterval);
+        onlineRoomCode = null;
+        onlineState = null;
+        gameEnded = false;
+        showScreen('screen-start');
+        showToast(msg || 'Zostałeś usunięty z pokoju.');
+        if (socket.connected) socket.emit('getPublicRooms');
     });
 
     socket.on('publicRoomsUpdate', (list) => {
@@ -2746,9 +2843,9 @@ function renderEndScreen(ranking, totalQuestions, reason, canRematch, syncedChal
         rematchBtn.innerText = 'Rewanż 🥂';
     }
 
-    // Wyzwanie sylwestrowe (online: zsynchronizowane z serwera, lokalnie: losowe) + salwa konfetti!
+    // Wyzwanie sylwestrowe (online: zsynchronizowane z serwera, solo online: ukryte, lokalnie: losowe) + salwa konfetti!
     lastPlacePlayerName = (ranking.length >= 2) ? ranking[ranking.length - 1].name : '';
-    if (mode === 'online' && syncedChallenge) {
+    if (mode === 'online') {
         renderChallengeUI(syncedChallenge);
     } else {
         currentOnlineChallenge = null;
@@ -2779,6 +2876,7 @@ function backToMenu() {
         socket.emit('leaveRoom');
         onlineRoomCode = null;
         onlineState = null;
+        if (socket.connected) socket.emit('getPublicRooms');
     }
     showScreen('screen-start');
 }
