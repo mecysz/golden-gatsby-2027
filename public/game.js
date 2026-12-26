@@ -2459,12 +2459,57 @@ function sendReaction(emoji) {
     }
 }
 
+let reactionSideToggle = 0;
+
 function spawnFloatingEmoji(emoji, name) {
     const layer = document.getElementById('reactions-layer');
+    if (!layer) return;
+
+    // Limit jednoczesnych reakcji, żeby nie zaśmiecać ekranu
+    while (layer.children.length >= 10) {
+        layer.firstElementChild.remove();
+    }
+
     const wrap = document.createElement('div');
     wrap.className = 'floating-emoji';
-    wrap.style.left = `${10 + Math.random() * 80}%`;
-    wrap.innerHTML = `<span class="em">${emoji}</span><span class="em-name">${escapeHtml(name)}</span>`;
+
+    const vw = window.innerWidth;
+    const activeCard = document.querySelector('.gold-card:not(.hidden)');
+    const side = (reactionSideToggle++ % 2 === 0) ? 'left' : 'right';
+
+    if (activeCard && vw >= 920) {
+        // Desktop / szeroki tablet: układaj reakcje po obu bokach karty (nigdy nie zasłaniają pytań!)
+        const rect = activeCard.getBoundingClientRect();
+        const leftMargin = rect.left;
+        const rightMargin = vw - rect.right;
+        if (leftMargin >= 110 && rightMargin >= 110) {
+            const x = side === 'left'
+                ? Math.max(48, Math.min(leftMargin - 52, leftMargin * (0.28 + Math.random() * 0.45)))
+                : Math.min(vw - 48, Math.max(rect.right + 52, rect.right + rightMargin * (0.28 + Math.random() * 0.45)));
+            wrap.style.left = `${x}px`;
+        } else {
+            wrap.style.left = side === 'left' ? `${8 + Math.random() * 8}%` : `${84 + Math.random() * 8}%`;
+        }
+        const vhSlot = 18 + ((reactionSideToggle * 17) % 52); // 18vh .. 69vh (równomierne odstępy)
+        wrap.style.setProperty('--em-rest-bottom', `${vhSlot}vh`);
+    } else if (vw >= 600) {
+        // Tablet: wąskie pasy przy lewej i prawej krawędzi
+        wrap.style.left = side === 'left'
+            ? `${7 + Math.random() * 7}%`
+            : `${86 + Math.random() * 7}%`;
+        const vhSlot = 16 + ((reactionSideToggle * 19) % 54);
+        wrap.style.setProperty('--em-rest-bottom', `${vhSlot}vh`);
+    } else {
+        // Telefon: lewa / prawa krawędź na górze lub przy dole, bez zasłaniania środka pytań
+        wrap.style.left = side === 'left'
+            ? `${10 + Math.random() * 10}%`
+            : `${80 + Math.random() * 10}%`;
+        const vhSlot = 12 + ((reactionSideToggle * 16) % 22);
+        wrap.style.setProperty('--em-rest-bottom', `${vhSlot}vh`);
+    }
+
+    wrap.style.transform = 'translateX(-50%)';
+    wrap.innerHTML = `<span class="em">${escapeHtml(emoji)}</span><span class="em-name">${escapeHtml(name)}</span>`;
     layer.appendChild(wrap);
     setTimeout(() => wrap.remove(), 3100);
 }
