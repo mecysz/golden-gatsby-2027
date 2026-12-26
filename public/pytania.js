@@ -215,7 +215,67 @@ const WIELKA_BAZA_PYTAN = [
     { k: "sport", d: "latwe", q: "Który kolor kartki w piłce nożnej oznacza natychmiastowe usunięcie zawodnika z boiska?", o: ["Żółta", "Zielona", "Czerwona", "Niebieska"], a: 2 },
     { k: "sport", d: "latwe", q: "W którym sporcie Robert Lewandowski jest jedną z największych polskich gwiazd?", o: ["Tenis", "Piłka nożna", "Siatkówka", "Skoki narciarskie"], a: 1 },
     { k: "sport", d: "latwe", q: "Jak nazywa się najbardziej znany turniej tenisowy rozgrywany na trawie w Londynie?", o: ["US Open", "Roland Garros", "Wimbledon", "Australian Open"], a: 2 },
-    { k: "sport", d: "latwe", q: "Co oznacza rzut 'Strike' w kręglach?", o: ["Strącenie wszystkich 10 kręgli pierwszym rzutem", "Strącenie połowy kręgli", "Rzut w rynnę", "Dogrywkę"], a: 0 }
+    { k: "sport", d: "latwe", q: "Co oznacza rzut 'Strike' w kręglach?", o: ["Strącenie wszystkich 10 kręgli pierwszym rzutem", "Strącenie połowy kręgli", "Rzut w rynnę", "Dogrywkę"], a: 0 },
+
+    // --- DRUGA PORCJA PYTAŃ IMPREZOWYCH: SYLWESTER (8) ---
+    { k: "sylwester", d: "latwe", q: "Jak nazywa się dzień po Sylwestrze, czyli 1 stycznia?", o: ["Wigilia", "Nowy Rok", "Trzech Króli", "Śmingus-Dyngus"], a: 1 },
+    { k: "sylwester", d: "latwe", q: "Czym najczęściej wznosi się toast o północy w Sylwestra?", o: ["Kieliszkiem szampana lub wina musującego", "Miską zupy", "Filiżanką herbaty z cytryną", "Szklanką mleka"], a: 0 },
+    { k: "sylwester", d: "latwe", q: "Który miesiąc kończy się właśnie w noc sylwestrową?", o: ["Listopad", "Styczeń", "Grudzień", "Luty"], a: 2 },
+    { k: "sylwester", d: "srednie", q: "W jakiej słynnej stolicy Europy tysiące ludzi zbierają się na Sylwestra przy Bramie Brandenburskiej?", o: ["Paryż", "Berlin", "Madryt", "Wiedeń"], a: 1 },
+    { k: "sylwester", d: "latwe", q: "Jak nazywają się małe kolorowe papierki, które sypią się z powietrza na imprezach?", o: ["Konfetti", "Serpentyny", "Zimne ognie", "Fajerwerki"], a: 0 },
+    { k: "sylwester", d: "latwe", q: "Jak nazywa się zwinięta kolorowa wstążka, którą rzuca się w powietrzu na imprezie?", o: ["Konfetti", "Serpentyna", "Girlanda", "Petarda"], a: 1 },
+    { k: "sylwester", d: "srednie", q: "Co według włoskiego zwyczaju jedzą ludzie w Sylwestra, żeby przyciągnąć pieniądze (przypomina kształtem monety)?", o: ["Soczewicę", "Ogórki", "Marchewkę", "Popcorn"], a: 0 },
+    { k: "sylwester", d: "srednie", q: "W którym mieście na sylwestrowej imprezie o północy włącza się pokaz laserowy i fajerwerki z najwyższego budynku świata?", o: ["Nowy Jork", "Dubaj (Burj Khalifa)", "Tokio", "Paryż"], a: 1 },
+
+    // --- DRUGA PORCJA PYTAŃ IMPREZOWYCH: FILM & MUZYKA (8) ---
+    { k: "kultura", d: "latwe", q: "Jak nazywa się zielony ogr mieszkający na bagnie w kultowym filmie animowanym?", o: ["Sulley", "Shrek", "Hulk", "Yoda"], a: 1 },
+    { k: "kultura", d: "latwe", q: "Który serial Netflixa opowiada o tajemniczym miasteczku Hawkins i świecie 'Upside Down'?", o: ["Dark", "Stranger Things", "Wednesday", "Wiedźmin"], a: 1 },
+    { k: "kultura", d: "latwe", q: "Który zespół śpiewał słynny stadionowo-imprezowy hit 'We Will Rock You'?", o: ["Queen", "AC/DC", "Bon Jovi", "Oasis"], a: 0 },
+    { k: "kultura", d: "latwe", q: "Jak nazywa się pomocnik Shreka, który ciągle gada i kocha gofry?", o: ["Kot w Butach", "Osioł", "Ciastek", "Lord Farquaad"], a: 1 },
+    { k: "kultura", d: "latwe", q: "Który bohater filmowy zawsze przedstawia się słowami 'Nazywam się Bond, James Bond'?", o: ["Agent 007", "Agent 001", "Jason Bourne", "Ethan Hunt"], a: 0 },
+    { k: "kultura", d: "latwe", q: "Jaki kolor ma znany z komiksów i filmów Spider-Man na swoim klasycznym stroju?", o: ["Zielono-żółty", "Czerwono-niebieski", "Czarno-pomarańczowy", "Biało-fioletowy"], a: 1 },
+    { k: "kultura", d: "latwe", q: "Która piosenkarka wydała światowe hity 'Shake It Off' oraz 'Blank Space'?", o: ["Dua Lipa", "Taylor Swift", "Billie Eilish", "Rihanna"], a: 1 },
+    { k: "kultura", d: "latwe", q: "Jak nazywa się słynna polska komedia o dwóch kłócących się rodzinach Pawlaków i Kargulów?", o: ["Miś", "Sami swoi", "Kogel-mogel", "Chłopaki nie płaczą"], a: 1 },
+
+    // --- DRUGA PORCJA PYTAŃ IMPREZOWYCH: ŚWIAT & CIEKAWOSTKI (8) ---
+    { k: "swiat", d: "latwe", q: "Które miasto w Polsce jest słynne ze smoka wawelskiego i Rynku Głównego?", o: ["Poznań", "Wrocław", "Kraków", "Lublin"], a: 2 },
+    { k: "swiat", d: "latwe", q: "W którym mieście można szukać dziesiątek małych figur krasnali na ulicach?", o: ["Łódź", "Wrocław", "Gdynia", "Szczecin"], a: 1 },
+    { k: "swiat", d: "latwe", q: "Jak nazywa się państwo, którego kształt na mapie wygląda jak wysoki but?", o: ["Hiszpania", "Włochy", "Grecja", "Chorwacja"], a: 1 },
+    { k: "swiat", d: "latwe", q: "Z jakiego kraju pochodzą słynne zegarki, scyzoryki i ser z dziurami?", o: ["Austria", "Szwajcaria", "Belgia", "Norwegia"], a: 1 },
+    { k: "swiat", d: "latwe", q: "Które miasto nazywane jest 'Wielkim Jabłkiem'?", o: ["Londyn", "Nowy Jork", "Chicago", "Toronto"], a: 1 },
+    { k: "swiat", d: "latwe", q: "Jak nazywa się słynny most wiszący w czerwono-pomarańczowym kolorze w San Francisco?", o: ["Tower Bridge", "Golden Gate Bridge", "Brooklyn Bridge", "Sydney Harbour Bridge"], a: 1 },
+    { k: "swiat", d: "latwe", q: "Który kontynent jest ojczyzną lwów, słoni, żyraf i zebr?", o: ["Europa", "Afryka", "Antarktyda", "Australia"], a: 1 },
+    { k: "swiat", d: "latwe", q: "Jak nazywa się stolica Norwegii?", o: ["Sztokholm", "Kopenhaga", "Oslo", "Helsinki"], a: 2 },
+
+    // --- DRUGA PORCJA PYTAŃ IMPREZOWYCH: JEDZENIE & DRINKI (8) ---
+    { k: "jedzenie", d: "latwe", q: "Co jest głównym składnikiem klasycznego włoskiego makaronu Carbonara (oprócz makaronu, jajek i sera)?", o: ["Tuńczyk", "Guanciale / boczek", "Kurczak", "Kukurydza"], a: 1 },
+    { k: "jedzenie", d: "latwe", q: "Jak nazywa się popularna polska potrawa z farszem (np. z ziemniaków i sera) zawiniętym w cienkie ciasto?", o: ["Pierogi", "Bigos", "Żurek", "Kotlety"], a: 0 },
+    { k: "jedzenie", d: "latwe", q: "Który napój gazowany z kofeiną ma charakterystyczną czerwoną etykietę i świąteczne ciężarówki w reklamach?", o: ["Sprite", "Coca-Cola", "Fanta", "Schweppes"], a: 1 },
+    { k: "jedzenie", d: "latwe", q: "Z jakiego kraju pochodzi ser Gouda?", o: ["Niemcy", "Holandia", "Szwajcaria", "Belgia"], a: 1 },
+    { k: "jedzenie", d: "latwe", q: "Jak nazywa się słodki krem orzechowo-kakaowy, który wiele osób wyjada łyżeczką prosto ze słoika?", o: ["Pesto", "Nutella", "Hummus", "Tzatziki"], a: 1 },
+    { k: "jedzenie", d: "latwe", q: "Co dodaje się do klasycznego drinka 'Gin & Tonic' jako najczęstszy cytrus?", o: ["Limonka lub cytryna", "Śliwka", "Banan", "Gruszka"], a: 0 },
+    { k: "jedzenie", d: "latwe", q: "Co jest głównym składnikiem popularnego greckiego sosu tzatziki (oprócz jogurtu i czosnku)?", o: ["Ogórek", "Pomidor", "Awokado", "Papryka"], a: 0 },
+    { k: "jedzenie", d: "latwe", q: "Jak nazywa się popularna przekąska kinowa robiona z ziaren kukurydzy?", o: ["Nachos", "Popcorn", "Paluszki", "Pretzle"], a: 1 },
+
+    // --- DRUGA PORCJA PYTAŃ IMPREZOWYCH: NAUKA & HISTORIA (8) ---
+    { k: "nauka", d: "srednie", q: "Jaką prędkość (w przybliżeniu) osiąga światło w próżni w ciągu jednej sekundy?", o: ["3 000 km/s", "30 000 km/s", "300 000 km/s", "3 000 000 km/s"], a: 2 },
+    { k: "nauka", d: "latwe", q: "Która planeta znajduje się trzecia od Słońca i jest naszym domem?", o: ["Mars", "Wenus", "Ziemia", "Merkury"], a: 2 },
+    { k: "nauka", d: "latwe", q: "Jaki gaz znajduje się w balonach, dzięki któremu unoszą się one w górę?", o: ["Tlen", "Hel", "Dwutlenek węgla", "Azot"], a: 1 },
+    { k: "nauka", d: "latwe", q: "Ile procent to dokładnie połowa całości?", o: ["25%", "50%", "75%", "100%"], a: 1 },
+    { k: "nauka", d: "latwe", q: "Jak nazywa się przyrząd służący do sprawdzania kierunków świata (północ, południe, wschód, zachód)?", o: ["Termometr", "Kompas", "Barometr", "Lupa"], a: 1 },
+    { k: "nauka", d: "latwe", q: "Z jakiego kraju pochodzi firma samochodowa Mercedes-Benz?", o: ["Francja", "Niemcy", "Włochy", "Szwecja"], a: 1 },
+    { k: "nauka", d: "latwe", q: "Która pora roku jest najgorętsza w Polsce?", o: ["Wiosna", "Lato", "Jesień", "Zima"], a: 1 },
+    { k: "nauka", d: "latwe", q: "Jak nazywa się największy i najcięższy ssak, który żył kiedykolwiek na Ziemi?", o: ["Słoń afrykański", "Płetwal błękitny", "Tyranozaur", "Żyrafa"], a: 1 },
+
+    // --- DRUGA PORCJA PYTAŃ IMPREZOWYCH: SPORT & GRY (8) ---
+    { k: "sport", d: "latwe", q: "W jakiej grze karcianej trzeba krzyknąć jej nazwę, gdy zostanie Ci tylko jedna karta w ręku?", o: ["Poker", "Uno", "Makao", "Wojna"], a: 1 },
+    { k: "sport", d: "latwe", q: "Ile kółek (pierścieni) znajduje się na fladze olimpijskiej?", o: ["4", "5", "6", "7"], a: 1 },
+    { k: "sport", d: "latwe", q: "Jak nazywa się popularna gra towarzyska z budowaniem wieży z drewnianych klocków?", o: ["Jenga", "Dixit", "Alias", "Kalambury"], a: 0 },
+    { k: "sport", d: "latwe", q: "W którym sporcie używa się małej pomarańczowej/białej piłeczki i stołu z siatką na środku?", o: ["Golf", "Tenis stołowy (ping-pong)", "Boks", "Hokej"], a: 1 },
+    { k: "sport", d: "latwe", q: "Jak nazywa się najsłynniejsza koszykarska liga świata z USA?", o: ["NHL", "NBA", "NFL", "MLB"], a: 1 },
+    { k: "sport", d: "srednie", q: "Ile maksymalnie minut trwa jedna kwarta w lidze koszykówki NBA?", o: ["10 minut", "12 minut", "15 minut", "20 minut"], a: 1 },
+    { k: "sport", d: "latwe", q: "W której grze komputerowej układa się spadające kolorowe klocki w pełne linie?", o: ["Tetris", "Pac-Man", "FIFA", "CS2"], a: 0 },
+    { k: "sport", d: "latwe", q: "Które miasto kojarzy się z corocznym wyścigiem kolarskim kończącym się na Polach Elizejskich?", o: ["Rzym", "Paryż", "Berlin", "Londyn"], a: 1 }
 ];
 
 const PYTANIA_PF = [
@@ -279,7 +339,21 @@ const PYTANIA_PF = [
     { k: "jedzenie", q: "Pizza Margherita pochodzi z Włoch.", o: ["Prawda", "Fałsz"], a: 0 },
     { k: "jedzenie", q: "Klasyczne guacamole przygotowuje się głównie z zielonego ogórka.", o: ["Prawda", "Fałsz"], a: 1 },
     { k: "sport", q: "W grze Monopoly zbiera się pieniądze i kupuje nieruchomości.", o: ["Prawda", "Fałsz"], a: 0 },
-    { k: "sport", q: "Standardowa talia kart bez jokerów liczy 60 kart.", o: ["Prawda", "Fałsz"], a: 1 }
+    { k: "sport", q: "Standardowa talia kart bez jokerów liczy 60 kart.", o: ["Prawda", "Fałsz"], a: 1 },
+
+    // --- KOLEJNA PORCJA PRAWDA/FAŁSZ (12: 6P / 6F, po 2 na kategorię) ---
+    { k: "sylwester", q: "W Sylwestra we Włoszech tradycyjnie je się soczewicę na dostatek w Nowym Roku.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "sylwester", q: "Rok 2027 jest rokiem przestępnym (luty ma 29 dni).", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "swiat", q: "Włoskie miasto Wenecja słynie z kanałów i gondoli.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "swiat", q: "Most Golden Gate znajduje się w Nowym Jorku.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "nauka", q: "Balony napełnione helem unoszą się w powietrzu.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "nauka", q: "Czysta woda zamarza w temperaturze +10°C.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "kultura", q: "Zespół Queen stworzył przebój 'We Will Rock You'.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "kultura", q: "W filmie 'Kraina Lodu' występuje gadający bałwan o imieniu Shrek.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "jedzenie", q: "Klasyczny włoski deser tiramisu zawiera kawę i serek mascarpone.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "jedzenie", q: "Francuski rogalik croissant jest tradycyjnie robiony z ziemniaków.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "sport", q: "Na fladze olimpijskiej znajduje się dokładnie 5 splecionych kółek.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "sport", q: "Mecz piłki nożnej bez dogrywki trwa 120 minut.", o: ["Prawda", "Fałsz"], a: 1 }
 ];
 
 if (typeof module !== 'undefined' && module.exports) {
