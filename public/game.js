@@ -28,10 +28,61 @@ function ensureAudio() {
 
 function updateMuteUI() {
     const btn = document.getElementById('mute-btn');
-    if (btn) btn.innerText = isMuted ? '🔇 Efekty' : '🔊 Efekty';
+    const sfxLbl = document.getElementById('mute-btn-label');
+    if (btn) btn.classList.toggle('is-muted', isMuted);
+    if (sfxLbl) sfxLbl.innerText = isMuted ? 'Wyciszono' : 'Efekty';
+
     const mbtn = document.getElementById('music-btn');
-    if (mbtn) mbtn.innerText = isMusicMuted ? '🔇 Muzyka' : '🎵 Muzyka';
+    const eq = document.getElementById('eq-bars');
+    const mLbl = document.getElementById('music-btn-label');
+    if (mbtn) mbtn.classList.toggle('is-muted', isMusicMuted);
+    if (eq) eq.classList.toggle('playing', !isMusicMuted);
+    if (mLbl) mLbl.innerText = isMusicMuted ? 'Cisza' : 'Muzyka';
 }
+
+function renderQuestionStepper(currentIndex, total) {
+    const wrap = document.getElementById('q-stepper');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    for (let i = 0; i < total; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'q-step';
+        if (i < currentIndex) dot.classList.add('done');
+        else if (i === currentIndex) dot.classList.add('current');
+        if (isFinalRoundLocal(i, total)) dot.classList.add('is-final');
+        wrap.appendChild(dot);
+    }
+}
+
+function initGoldDust() {
+    const layer = document.getElementById('gold-dust-layer');
+    if (!layer || layer.children.length > 0) return;
+    const count = window.innerWidth < 560 ? 16 : 28;
+    for (let i = 0; i < count; i++) {
+        const d = document.createElement('span');
+        d.className = 'dust-dot';
+        const size = 2 + Math.random() * 4.5;
+        d.style.width = `${size}px`;
+        d.style.height = `${size}px`;
+        d.style.left = `${Math.random() * 100}%`;
+        d.style.animationDuration = `${11 + Math.random() * 15}s`;
+        d.style.animationDelay = `${-Math.random() * 20}s`;
+        d.style.setProperty('--dust-op', (0.22 + Math.random() * 0.42).toFixed(2));
+        d.style.setProperty('--dust-drift', `${(Math.random() - 0.5) * 60}px`);
+        layer.appendChild(d);
+    }
+}
+
+// Delikatny efekt spotlight pod kursorem na kartach głównych
+document.addEventListener('pointermove', (e) => {
+    const card = e.target.closest?.('.gold-card');
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    card.style.setProperty('--mx', `${x.toFixed(1)}%`);
+    card.style.setProperty('--my', `${y.toFixed(1)}%`);
+});
 
 function toggleMute() {
     isMuted = !isMuted;
@@ -2000,6 +2051,7 @@ function showLocalQuestion() {
     currentQuestionData = q;
 
     renderLocalScoreboard();
+    renderQuestionStepper(localState.round, localState.qPerPlayer);
     const isFinal = isFinalRoundLocal(localState.round, localState.qPerPlayer);
     setFinalRoundUI(isFinal);
     const catInfo = KATEGORIE[q.k] || KATEGORIE.all;
@@ -2488,6 +2540,7 @@ function applyQuestionStart(data, opts = {}) {
     document.getElementById('btn-extra-time').classList.add('hidden');
     showScreen('screen-quiz');
     renderOnlineScoreboard(data.state);
+    renderQuestionStepper(data.index, data.total);
     setFinalRoundUI(!!data.isFinalRound);
 
     const catInfo = KATEGORIE[data.category] || KATEGORIE.all;
@@ -2817,14 +2870,39 @@ function renderEndScreen(ranking, totalQuestions, reason, canRematch, syncedChal
         : (top ? `🏆 ${top.name}` : 'Koniec gry!');
     document.getElementById('end-reason').innerText = reason || '';
 
+    const stage = document.getElementById('podium-stage');
+    if (stage) {
+        stage.innerHTML = '';
+        const top3 = ranking.slice(0, 3);
+        const order = top3.length === 1
+            ? [{ p: top3[0], place: 1 }]
+            : (top3.length === 2
+                ? [{ p: top3[1], place: 2 }, { p: top3[0], place: 1 }]
+                : [{ p: top3[1], place: 2 }, { p: top3[0], place: 1 }, { p: top3[2], place: 3 }]);
+        order.forEach(({ p, place }) => {
+            const col = document.createElement('div');
+            col.className = `pod-col place-${place}`;
+            col.innerHTML = `
+                <div class="pod-avatar-wrap">${place === 1 ? '<span class="pod-crown">👑</span>' : ''}${escapeHtml(p.avatar || '🥂')}</div>
+                <div class="pod-player-name">${escapeHtml(p.name)}</div>
+                <div class="pod-player-pts">${p.score}</div>
+                <div class="pod-block">
+                    <div class="pod-rank-num">${place}</div>
+                    <div class="pod-block-sub">${p.correctCount}/${totalQuestions} (${p.accuracy}%)</div>
+                </div>
+            `;
+            stage.appendChild(col);
+        });
+    }
+
     const list = document.getElementById('podium-list');
     list.innerHTML = '';
-    ranking.forEach((p, idx) => {
+    ranking.slice(3).forEach((p, idx) => {
+        const realRank = idx + 4;
         const row = document.createElement('div');
-        row.className = `podium-row rank-${idx + 1}`;
-        const medal = medals[idx] || `#${idx + 1}`;
+        row.className = `podium-row rank-${realRank}`;
         row.innerHTML = `
-            <div class="pod-medal">${medal}</div>
+            <div class="pod-medal">#${realRank}</div>
             <div>
                 <div class="pod-name">${escapeHtml(p.avatar || '🥂')} ${escapeHtml(p.name)}</div>
                 <div class="pod-stats">Poprawne: ${p.correctCount}/${totalQuestions} (${p.accuracy}%) • Max seria: ${p.maxStreak} 🔥</div>
@@ -2884,6 +2962,7 @@ function backToMenu() {
 // --- INICJALIZACJA ---
 (function init() {
     updateMuteUI();
+    initGoldDust();
     populateCategories();
     renderAvatarPicker();
     renderLocalPlayersInputs();

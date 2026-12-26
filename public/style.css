@@ -1768,3 +1768,304 @@ select:focus-visible {
         animation: none !important;
     }
 }
+
+/* =========================================================
+   WOW EDITION: SVG ICONS, EQUALIZER, DUST, SPOTLIGHT,
+   ROTATING GOLD BORDER, ROUND STEPPER & 3-TIER PODIUM
+   ========================================================= */
+.ui-icon {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    vertical-align: -2px;
+}
+
+.icon-btn,
+.btn-with-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.icon-btn.is-muted {
+    opacity: 0.62;
+    color: var(--text-muted);
+}
+
+/* Equalizer przy przycisku Muzyka */
+.eq-bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 13px;
+    width: 12px;
+}
+
+.eq-bars i {
+    display: block;
+    width: 2.5px;
+    height: 4px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: height 0.2s ease;
+}
+
+.eq-bars.playing i:nth-child(1) { animation: eqBounce 0.62s ease-in-out infinite alternate; }
+.eq-bars.playing i:nth-child(2) { animation: eqBounce 0.48s 0.16s ease-in-out infinite alternate; }
+.eq-bars.playing i:nth-child(3) { animation: eqBounce 0.72s 0.28s ease-in-out infinite alternate; }
+
+@keyframes eqBounce {
+    0% { height: 3px; }
+    100% { height: 13px; }
+}
+
+/* Unoszący się złoty pył / bąbelki szampana */
+#gold-dust-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    overflow: hidden;
+}
+
+.dust-dot {
+    position: absolute;
+    bottom: -16px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 249, 214, 0.95) 0%, rgba(212, 175, 55, 0.4) 65%, transparent 100%);
+    animation: dustRise linear infinite;
+    opacity: 0;
+}
+
+@keyframes dustRise {
+    0% { transform: translateY(0) translateX(0) scale(0.7); opacity: 0; }
+    15% { opacity: var(--dust-op, 0.48); }
+    85% { opacity: var(--dust-op, 0.48); }
+    100% { transform: translateY(-108vh) translateX(var(--dust-drift, 18px)) scale(1.1); opacity: 0; }
+}
+
+/* Obrotowa złota poświata po ramce + spotlight pod kursorem */
+@property --border-angle {
+    syntax: "<angle>";
+    initial-value: 0deg;
+    inherits: false;
+}
+
+.gold-card {
+    --mx: 50%;
+    --my: 15%;
+    --border-angle: 0deg;
+    border: 1.5px solid transparent;
+    background:
+        radial-gradient(460px circle at var(--mx) var(--my), rgba(252, 246, 186, 0.085), transparent 55%) padding-box,
+        var(--card-bg) padding-box,
+        conic-gradient(from var(--border-angle),
+            rgba(212, 175, 55, 0.28) 0deg,
+            rgba(252, 246, 186, 0.92) 48deg,
+            rgba(179, 135, 40, 0.24) 110deg,
+            rgba(212, 175, 55, 0.22) 220deg,
+            rgba(252, 246, 186, 0.72) 295deg,
+            rgba(212, 175, 55, 0.28) 360deg
+        ) border-box;
+    animation: cardEnterWow 0.55s var(--ease-spring), borderSpin 11s linear infinite;
+}
+
+.gold-card.is-final-round {
+    animation: cardEnterWow 0.45s var(--ease-spring), borderSpin 3.6s linear infinite;
+}
+
+@keyframes borderSpin {
+    to { --border-angle: 360deg; }
+}
+
+@keyframes cardEnterWow {
+    from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.975);
+        filter: blur(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        filter: blur(0);
+    }
+}
+
+/* Stepper postępu rund z oznaczonym Finałem ×2 */
+.q-stepper {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0 0 12px;
+}
+
+.q-step {
+    flex: 1;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.11);
+    position: relative;
+    transition: background 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.q-step.done {
+    background: linear-gradient(90deg, #b38728, #fcf6ba);
+}
+
+.q-step.current {
+    background: #fcf6ba;
+    box-shadow: 0 0 12px rgba(252, 246, 186, 0.85);
+    transform: scaleY(1.35);
+}
+
+.q-step.is-final {
+    border: 1px solid rgba(252, 246, 186, 0.72);
+    background: rgba(212, 175, 55, 0.2);
+}
+
+.q-step.is-final.done,
+.q-step.is-final.current {
+    background: linear-gradient(90deg, #ffd700, #fff4b8, #d4af37);
+    box-shadow: 0 0 14px rgba(255, 215, 0, 0.78);
+}
+
+.q-step.is-final::after {
+    content: "×2";
+    position: absolute;
+    top: -13px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.56rem;
+    font-weight: 800;
+    color: var(--gold-2);
+    letter-spacing: 0.3px;
+    pointer-events: none;
+}
+
+/* Prawdziwe 3-stopniowe podium (1 / 2 / 3 miejsce) */
+.podium-stage {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 10px;
+    margin: 12px 0 14px;
+}
+
+.podium-stage:empty {
+    display: none;
+}
+
+.pod-col {
+    flex: 1;
+    max-width: 170px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    animation: podRise 0.55s var(--ease-spring) both;
+}
+
+.pod-col.place-2 { animation-delay: 0.08s; }
+.pod-col.place-1 { animation-delay: 0.18s; }
+.pod-col.place-3 { animation-delay: 0.28s; }
+
+@keyframes podRise {
+    from { opacity: 0; transform: translateY(22px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.pod-avatar-wrap {
+    position: relative;
+    font-size: 1.9rem;
+    line-height: 1;
+    margin-bottom: 4px;
+}
+
+.pod-col.place-1 .pod-avatar-wrap {
+    font-size: 2.35rem;
+}
+
+.pod-crown {
+    position: absolute;
+    top: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 1.05rem;
+    animation: crownFloat 2s ease-in-out infinite;
+}
+
+@keyframes crownFloat {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(-4px); }
+}
+
+.pod-player-name {
+    font-weight: 800;
+    font-size: 0.84rem;
+    color: var(--text-main);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pod-player-pts {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 1rem;
+    color: var(--gold-2);
+    font-variant-numeric: tabular-nums;
+    margin: 2px 0 6px;
+}
+
+.pod-block {
+    width: 100%;
+    border-radius: 12px 12px 6px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 6px;
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
+}
+
+.pod-col.place-1 .pod-block {
+    height: 92px;
+    background: linear-gradient(180deg, rgba(252, 246, 186, 0.28) 0%, rgba(179, 135, 40, 0.18) 100%);
+    border-color: var(--gold-2);
+    box-shadow: 0 0 26px rgba(212, 175, 55, 0.35);
+}
+
+.pod-col.place-2 .pod-block {
+    height: 70px;
+    background: linear-gradient(180deg, rgba(226, 232, 240, 0.2) 0%, rgba(148, 163, 184, 0.1) 100%);
+    border-color: rgba(203, 213, 225, 0.6);
+}
+
+.pod-col.place-3 .pod-block {
+    height: 54px;
+    background: linear-gradient(180deg, rgba(205, 127, 50, 0.24) 0%, rgba(140, 82, 30, 0.1) 100%);
+    border-color: rgba(205, 127, 50, 0.65);
+}
+
+.pod-rank-num {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 1.35rem;
+    font-weight: 900;
+    color: var(--gold-2);
+    line-height: 1;
+}
+
+.pod-block-sub {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    margin-top: 3px;
+    font-weight: 700;
+}
+
+@media (max-width: 560px) {
+    .pod-block { padding: 6px 4px; }
+    .pod-col.place-1 .pod-block { height: 78px; }
+    .pod-col.place-2 .pod-block { height: 60px; }
+    .pod-col.place-3 .pod-block { height: 48px; }
+    .q-step.is-final::after { font-size: 0.5rem; top: -11px; }
+}
