@@ -1795,29 +1795,53 @@ select:focus-visible {
 
 /* Equalizer przy przycisku Muzyka */
 .eq-bars {
+    position: relative;
     display: inline-flex;
     align-items: flex-end;
-    gap: 2px;
-    height: 13px;
-    width: 12px;
+    justify-content: center;
+    gap: 2.5px;
+    height: 14px;
+    width: 14px;
+    flex-shrink: 0;
 }
 
 .eq-bars i {
     display: block;
-    width: 2.5px;
-    height: 4px;
+    width: 3px;
     border-radius: 2px;
     background: currentColor;
-    transition: height 0.2s ease;
+    transition: height 0.2s ease, opacity 0.2s ease;
 }
+
+.eq-bars i:nth-child(1) { height: 6px; }
+.eq-bars i:nth-child(2) { height: 12px; }
+.eq-bars i:nth-child(3) { height: 8px; }
 
 .eq-bars.playing i:nth-child(1) { animation: eqBounce 0.62s ease-in-out infinite alternate; }
 .eq-bars.playing i:nth-child(2) { animation: eqBounce 0.48s 0.16s ease-in-out infinite alternate; }
 .eq-bars.playing i:nth-child(3) { animation: eqBounce 0.72s 0.28s ease-in-out infinite alternate; }
 
+.icon-btn.is-muted .eq-bars i {
+    height: 3px;
+    opacity: 0.55;
+    animation: none !important;
+}
+
+.icon-btn.is-muted .eq-bars::after {
+    content: "";
+    position: absolute;
+    left: -1px;
+    right: -1px;
+    top: 50%;
+    height: 1.8px;
+    background: currentColor;
+    border-radius: 2px;
+    transform: rotate(-38deg);
+}
+
 @keyframes eqBounce {
-    0% { height: 3px; }
-    100% { height: 13px; }
+    0% { height: 4px; }
+    100% { height: 14px; }
 }
 
 /* Unoszący się złoty pył / bąbelki szampana */

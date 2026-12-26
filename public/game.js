@@ -29,8 +29,14 @@ function ensureAudio() {
 function updateMuteUI() {
     const btn = document.getElementById('mute-btn');
     const sfxLbl = document.getElementById('mute-btn-label');
+    const sfxIcon = document.getElementById('sfx-icon');
     if (btn) btn.classList.toggle('is-muted', isMuted);
     if (sfxLbl) sfxLbl.innerText = isMuted ? 'Wyciszono' : 'Efekty';
+    if (sfxIcon) {
+        sfxIcon.innerHTML = isMuted
+            ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>'
+            : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>';
+    }
 
     const mbtn = document.getElementById('music-btn');
     const eq = document.getElementById('eq-bars');
