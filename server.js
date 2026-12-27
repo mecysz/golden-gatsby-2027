@@ -468,8 +468,9 @@ app.get('/api/admin/stats', requireAdminIfConfigured, (req, res) => {
             code: room.code,
             status: room.status,
             isPublic: !!room.isPublic,
+            tvMode: Boolean(room.tvMode),
             hasPassword: Boolean(room.password),
-            hostName: host ? host.name : '—',
+            hostName: room.tvMode ? '📺 Ekran TV' : (host ? host.name : '—'),
             playersCount: room.players.length,
             connectedCount: room.players.filter(p => p.connected !== false).length,
             format: room.settings.format || 'abcd',
@@ -679,6 +680,8 @@ function publicRoomState(room) {
     return {
         code: room.code,
         hostId: room.hostId,
+        tvMode: Boolean(room.tvMode),
+        hostConnected: room.tvMode ? (room.hostConnected !== false) : true,
         status: room.status,
         isPublic: !!room.isPublic,
         hasPassword: Boolean(room.password),
@@ -826,13 +829,26 @@ function clearRoomTimers(room) {
     }
 }
 
-function createRoom(hostSocket, hostName, hostAvatar = '🥂', isPublic = false, password = '', hostToken = null) {
+function clearHostDisconnectTimer(room) {
+    if (room && room.hostDisconnectTimer) {
+        clearTimeout(room.hostDisconnectTimer);
+        room.hostDisconnectTimer = null;
+    }
+}
+
+function createRoom(hostSocket, hostName, hostAvatar = '🥂', isPublic = false, password = '', hostToken = null, tvMode = false) {
     const code = generateRoomCode();
+    const isTv = Boolean(tvMode);
+    const cleanToken = sanitizePlayerToken(hostToken);
     const room = {
         code,
         hostId: hostSocket.id,
+        hostToken: cleanToken,
+        hostConnected: true,
+        hostDisconnectTimer: null,
+        tvMode: isTv,
         status: 'lobby', // lobby | countdown | playing | reveal | ended
-        isPublic: !!isPublic,
+        isPublic: isTv ? false : !!isPublic,
         password: String(password || '').trim().slice(0, 24),
         lastActiveAt: Date.now(),
         countdownEndsAt: 0,
@@ -842,9 +858,9 @@ function createRoom(hostSocket, hostName, hostAvatar = '🥂', isPublic = false,
             timePerQ: 20,
             format: 'abcd'
         },
-        players: [{
+        players: isTv ? [] : [{
             id: hostSocket.id,
-            token: sanitizePlayerToken(hostToken),
+            token: cleanToken,
             name: sanitizeName(hostName),
             avatar: sanitizeAvatar(hostAvatar),
             score: 0,
@@ -904,13 +920,27 @@ function removePlayerFromRoom(room, playerId, reasonText = 'opuścił(a) pokój'
     room.roundAnswers.delete(playerId);
 
     if (room.players.length === 0) {
+        if (room.tvMode) {
+            clearRoomTimers(room);
+            room.roundAnswers = new Map();
+            if (room.status !== 'lobby') {
+                room.status = 'lobby';
+                io.to(room.code).emit('toast', `${leaving.name} ${reasonText} — wracam do lobby TV.`);
+                io.to(room.code).emit('backToLobby', publicRoomState(room));
+            } else {
+                io.to(room.code).emit('toast', `${leaving.name} ${reasonText}`);
+                io.to(room.code).emit('roomState', publicRoomState(room));
+            }
+            return;
+        }
         clearRoomTimers(room);
+        clearHostDisconnectTimer(room);
         rooms.delete(room.code);
         if (room.isPublic) broadcastPublicRooms();
         return;
     }
 
-    if (room.hostId === playerId) {
+    if (!room.tvMode && room.hostId === playerId) {
         const connectedNext = room.players.find(p => p.connected !== false) || room.players[0];
         room.hostId = connectedNext.id;
     }
@@ -933,6 +963,28 @@ function leaveCurrentRoom(socket, isDisconnect = false) {
     const room = rooms.get(code);
     if (!room) return;
 
+    // Obsługa wyjścia / rozłączenia samego Ekranu TV (hosta niebędącego graczem)
+    if (room.tvMode && room.hostId === socket.id) {
+        if (!isDisconnect) {
+            clearRoomTimers(room);
+            clearHostDisconnectTimer(room);
+            io.to(code).emit('kickedFromRoom', 'Ekran TV zakończył grę.');
+            rooms.delete(code);
+            return;
+        }
+        room.hostConnected = false;
+        clearHostDisconnectTimer(room);
+        io.to(code).emit('roomState', publicRoomState(room));
+        room.hostDisconnectTimer = setTimeout(() => {
+            if (room.hostConnected === false && rooms.has(code)) {
+                clearRoomTimers(room);
+                io.to(code).emit('kickedFromRoom', 'Ekran TV rozłączył się.');
+                rooms.delete(code);
+            }
+        }, RECONNECT_GRACE_MS);
+        return;
+    }
+
     const player = room.players.find(p => p.id === socket.id);
     if (!player) return;
 
@@ -946,7 +998,7 @@ function leaveCurrentRoom(socket, isDisconnect = false) {
     clearPlayerDisconnectTimer(player);
 
     // Jeśli gospodarz rozłączył się w lobby i są inni aktywni gracze — przekaż od razu hosta (bez 45s martwego pokoju!)
-    if (room.status === 'lobby' && room.hostId === socket.id) {
+    if (!room.tvMode && room.status === 'lobby' && room.hostId === socket.id) {
         const nextConnected = room.players.find(p => p.connected !== false);
         if (nextConnected) {
             room.hostId = nextConnected.id;
@@ -1114,10 +1166,11 @@ io.on('connection', (socket) => {
         }
         leaveCurrentRoom(socket);
         const isPublic = Boolean(data?.isPublic);
-        const room = createRoom(socket, data?.name, data?.avatar, isPublic, data?.password, data?.playerToken);
-        if (typeof cb === 'function') cb({ ok: true, code: room.code });
+        const tvMode = Boolean(data?.tvMode);
+        const room = createRoom(socket, data?.name, data?.avatar, isPublic, data?.password, data?.playerToken, tvMode);
+        if (typeof cb === 'function') cb({ ok: true, code: room.code, tvMode: room.tvMode });
         io.to(room.code).emit('roomState', publicRoomState(room));
-        if (isPublic) broadcastPublicRooms();
+        if (room.isPublic) broadcastPublicRooms();
     });
 
     socket.on('joinRoom', (data, cb) => {
@@ -1176,6 +1229,19 @@ io.on('connection', (socket) => {
         const room = rooms.get(code);
         if (!room || !token) {
             if (typeof cb === 'function') cb({ ok: false });
+            return;
+        }
+        // Ponowne połączenie Ekranu TV
+        if (room.tvMode && room.hostToken && room.hostToken === token) {
+            clearHostDisconnectTimer(room);
+            room.hostId = socket.id;
+            room.hostConnected = true;
+            socket.join(code);
+            socket.data.roomCode = code;
+            room.lastActiveAt = Date.now();
+            if (typeof cb === 'function') cb({ ok: true, code, tvMode: true });
+            io.to(code).emit('roomState', publicRoomState(room));
+            sendSyncSnapshot(socket, room);
             return;
         }
         const existing = room.players.find(p => p.token && p.token === token);
@@ -1263,6 +1329,10 @@ io.on('connection', (socket) => {
     socket.on('startGame', () => {
         const room = rooms.get(socket.data.roomCode);
         if (!room || room.hostId !== socket.id || room.status !== 'lobby') return;
+        if (room.tvMode && room.players.length === 0) {
+            socket.emit('toast', 'Poczekaj, aż przynajmniej 1 gracz zeskanuje QR i dołączy!');
+            return;
+        }
         startGame(room);
     });
 
@@ -1353,7 +1423,7 @@ io.on('connection', (socket) => {
         }
         io.to(room.code).emit('reaction', {
             emoji,
-            name: player ? player.name : 'Gość'
+            name: player ? player.name : (room.tvMode && socket.id === room.hostId ? 'Ekran TV' : 'Gość')
         });
     });
 

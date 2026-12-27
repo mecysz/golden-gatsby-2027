@@ -1632,6 +1632,7 @@ function confirmLeaveToMenu() {
     clearTimeout(localNextTimer);
     localNextTimer = null;
     setFinalRoundUI(false);
+    clearTvModeUI();
     gameEnded = false;
     if (mode === 'online' && socket) {
         socket.emit('leaveRoom');
@@ -2047,6 +2048,7 @@ function prepareLocalPool(category, totalNeeded, format = 'abcd') {
 function startLocalGame() {
     ensureAudio();
     sfx.click();
+    clearTvModeUI();
     clearInterval(timerInterval);
     clearTimeout(localNextTimer);
     localNextTimer = null;
@@ -2388,14 +2390,35 @@ function saveOnlineName() {
     return val;
 }
 
-function createOnlineRoom(isPublic = false) {
+function isTvHostView(state = onlineState) {
+    return Boolean(state && state.tvMode && socket && state.hostId === socket.id);
+}
+
+function isTvRemoteView(state = onlineState) {
+    return Boolean(state && state.tvMode && socket && state.hostId !== socket.id);
+}
+
+function clearTvModeUI() {
+    const lobby = document.getElementById('screen-lobby');
+    const quiz = document.getElementById('screen-quiz');
+    const pill = document.getElementById('tv-answered-pill');
+    const wait = document.getElementById('tv-remote-wait');
+    const ll = document.getElementById('lifelines-bar');
+    if (lobby) lobby.classList.remove('tv-host-lobby');
+    if (quiz) quiz.classList.remove('tv-host-mode', 'tv-remote-mode');
+    if (pill) pill.classList.add('hidden');
+    if (wait) wait.classList.add('hidden');
+    if (ll) ll.classList.remove('hidden');
+}
+
+function createOnlineRoom(isPublic = false, tvMode = false) {
     if (!socket) return setStatus('Brak połączenia z serwerem.', true);
     ensureAudio();
-    const name = saveOnlineName();
+    const name = tvMode ? 'Ekran TV' : saveOnlineName();
     const pwInput = document.getElementById('public-room-password');
-    const password = (isPublic && pwInput) ? pwInput.value.trim() : '';
-    setStatus(isPublic ? 'Tworzenie otwartego pokoju...' : 'Tworzenie prywatnego pokoju...');
-    socket.emit('createRoom', { name, avatar: selectedAvatar, isPublic: !!isPublic, password, playerToken: PLAYER_TOKEN }, (res) => {
+    const password = (isPublic && !tvMode && pwInput) ? pwInput.value.trim() : '';
+    setStatus(tvMode ? 'Tworzenie ekranu na TV...' : (isPublic ? 'Tworzenie otwartego pokoju...' : 'Tworzenie prywatnego pokoju...'));
+    socket.emit('createRoom', { name, avatar: selectedAvatar, isPublic: tvMode ? false : !!isPublic, password, playerToken: PLAYER_TOKEN, tvMode: !!tvMode }, (res) => {
         if (res && res.ok) {
             if (pwInput) pwInput.value = '';
             setOnlineRoomCode(res.code);
@@ -2493,6 +2516,7 @@ function leaveOnlineRoom() {
     }
     setOnlineRoomCode(null);
     onlineState = null;
+    clearTvModeUI();
     clearInterval(timerInterval);
     clearSyncWatchdog();
     gameEnded = false;
@@ -2585,12 +2609,21 @@ function renderLobby(state) {
     onlineState = state;
     onlineRoomCode = state.code;
     const isHost = socket && state.hostId === socket.id;
+    const isTvHost = isTvHostView(state);
+    const isTvRemote = isTvRemoteView(state);
+
+    const lobbyCard = document.getElementById('screen-lobby');
+    if (lobbyCard) lobbyCard.classList.toggle('tv-host-lobby', isTvHost);
 
     document.getElementById('lobby-code').innerText = state.code;
     document.getElementById('lobby-player-count').innerText = state.players.length;
     const typeLbl = document.getElementById('lobby-type-label');
     if (typeLbl) {
-        if (state.isPublic) {
+        if (state.tvMode) {
+            typeLbl.innerText = isTvHost
+                ? '📺 Ekran TV (Główny) — znajomi skanują kod QR telefonami'
+                : '📱 Pilot połączony z Ekranem TV';
+        } else if (state.isPublic) {
             typeLbl.innerText = state.hasPassword
                 ? '🌍 Otwarty pokój • 🔒 Z hasłem'
                 : '🌍 Otwarty pokój (widoczny dla wszystkich)';
@@ -2641,10 +2674,16 @@ function renderLobby(state) {
     qSel.disabled = !isHost;
     tSel.disabled = !isHost;
 
-    document.getElementById('btn-host-start').classList.toggle('hidden', !isHost);
-    document.getElementById('lobby-wait-msg').innerText = isHost
-        ? (state.players.length < 2 ? 'Możesz zaprosić znajomych albo wystartować solo dla testu.' : 'Wszyscy gotowi? Zaczynajcie!')
-        : 'Czekaj, aż gospodarz rozpocznie grę…';
+    const startBtn = document.getElementById('btn-host-start');
+    startBtn.classList.toggle('hidden', !isHost);
+    startBtn.disabled = isTvHost && state.players.length === 0;
+    document.getElementById('lobby-wait-msg').innerText = isTvHost
+        ? (state.players.length === 0
+            ? '📱 Zeskanuj kod QR telefonem lub wpisz kod pokoju, aby dołączyć jako pilot (min. 1 gracz).'
+            : `Gotowe! Połączonych pilotów: ${state.players.length}. Możesz zaczynać!`)
+        : (isHost
+            ? (state.players.length < 2 ? 'Możesz zaprosić znajomych albo wystartować solo dla testu.' : 'Wszyscy gotowi? Zaczynajcie!')
+            : (isTvRemote ? 'Czekaj, aż gospodarz uruchomi grę na Ekranie TV…' : 'Czekaj, aż gospodarz rozpocznie grę…'));
 }
 
 function renderOnlineScoreboard(state) {
@@ -2673,10 +2712,34 @@ function applyQuestionStart(data, opts = {}) {
     const alreadyAnswered = Boolean(opts.alreadyAnswered);
     const prevChoice = (opts.prevChoice !== undefined && opts.prevChoice !== null) ? opts.prevChoice : null;
 
-    answeredLocked = alreadyAnswered;
+    const isTvHost = isTvHostView(data.state);
+    const isTvRemote = isTvRemoteView(data.state);
+    const quizCard = document.getElementById('screen-quiz');
+    if (quizCard) {
+        quizCard.classList.toggle('tv-host-mode', isTvHost);
+        quizCard.classList.toggle('tv-remote-mode', isTvRemote);
+    }
+
+    const tvPill = document.getElementById('tv-answered-pill');
+    const tvWait = document.getElementById('tv-remote-wait');
+    const llBar = document.getElementById('lifelines-bar');
+    if (llBar) llBar.classList.toggle('hidden', isTvHost);
+    if (tvWait) tvWait.classList.toggle('hidden', !(isTvRemote && alreadyAnswered));
+    if (tvPill) {
+        if (isTvHost) {
+            const connected = data.state.players.filter(p => p.connected !== false);
+            const answeredCnt = connected.filter(p => p.answered).length;
+            tvPill.innerText = `Odpowiedziało: ${answeredCnt} / ${connected.length} graczy`;
+            tvPill.classList.remove('hidden');
+        } else {
+            tvPill.classList.add('hidden');
+        }
+    }
+
+    answeredLocked = isTvHost ? true : alreadyAnswered;
     onlineQuestionIndex = data.index;
     onlineState = data.state;
-    document.getElementById('reactions-bar').classList.remove('hidden');
+    document.getElementById('reactions-bar').classList.toggle('hidden', isTvHost);
     document.getElementById('btn-extra-time').classList.add('hidden');
     showScreen('screen-quiz');
     renderOnlineScoreboard(data.state);
@@ -2686,24 +2749,29 @@ function applyQuestionStart(data, opts = {}) {
     const catInfo = KATEGORIE[data.category] || KATEGORIE.all;
     document.getElementById('q-category').innerText = `${catInfo.ikona} ${catInfo.nazwa}`;
     document.getElementById('q-progress').innerText = `Pytanie ${data.index + 1} / ${data.total}`;
-    document.getElementById('turn-indicator').innerText = 'WSZYSCY ODPOWIADAJĄ JEDNOCZEŚNIE!';
-    document.getElementById('question').innerText = data.q;
+    document.getElementById('turn-indicator').innerText = isTvHost
+        ? '📺 PATRZ NA EKRAN I ODPOWIADAJ NA TELEFONIE!'
+        : (isTvRemote ? '📱 TWÓJ PILOT — WYBIERZ ODPOWIEDŹ!' : 'WSZYSCY ODPOWIADAJĄ JEDNOCZEŚNIE!');
+    document.getElementById('question').innerText = isTvRemote ? '' : data.q;
 
     const fb = document.getElementById('feedback-banner');
-    if (alreadyAnswered) {
+    if (isTvHost) {
+        fb.innerText = '';
+        fb.className = '';
+    } else if (alreadyAnswered) {
         fb.className = 'feedback-wait';
-        fb.innerText = 'Czekamy na pozostałych graczy…';
+        fb.innerText = isTvRemote ? 'Czekamy na wyniki na ekranie TV…' : 'Czekamy na pozostałych graczy…';
     } else {
         fb.innerText = '';
         fb.className = '';
     }
 
     const isPf = data.format === 'pf';
-    document.getElementById('btn-5050').classList.toggle('hidden', isPf);
-    document.getElementById('btn-5050').disabled = onlineUsed5050 || isPf || alreadyAnswered;
+    document.getElementById('btn-5050').classList.toggle('hidden', isPf || isTvHost);
+    document.getElementById('btn-5050').disabled = onlineUsed5050 || isPf || alreadyAnswered || isTvHost;
 
     renderOptions(data.o, (idx) => {
-        if (answeredLocked) return;
+        if (answeredLocked || isTvHost) return;
         answeredLocked = true;
         const btns = document.querySelectorAll('#options .opt-btn');
         btns.forEach((b, i) => {
@@ -2711,13 +2779,35 @@ function applyQuestionStart(data, opts = {}) {
             if (i === idx) b.classList.add('selected');
         });
         document.getElementById('btn-5050').disabled = true;
+        if (isTvRemote && tvWait) tvWait.classList.remove('hidden');
         document.getElementById('feedback-banner').className = 'feedback-wait';
-        document.getElementById('feedback-banner').innerText = 'Czekamy na pozostałych graczy…';
+        document.getElementById('feedback-banner').innerText = isTvRemote
+            ? 'Czekamy na wyniki na ekranie TV…'
+            : 'Czekamy na pozostałych graczy…';
         sfx.click();
         socket.emit('submitAnswer', { choice: idx, index: onlineQuestionIndex });
     }, data.format || 'abcd');
 
-    if (alreadyAnswered) {
+    // W trybie pilota chowamy treść odpowiedzi na telefonie (są na TV) i zostawiamy duże kolorowe przyciski A/B/C/D!
+    if (isTvRemote) {
+        const btns = document.querySelectorAll('#options .opt-btn');
+        btns.forEach((b, i) => {
+            b.setAttribute('data-remote-idx', String(i));
+            if (isPf) {
+                b.innerHTML = `<span class="opt-text" style="font-size:1.35rem;font-weight:800;letter-spacing:1px;">${i === 0 ? '✓ PRAWDA' : '✕ FAŁSZ'}</span>`;
+            } else {
+                const letter = ['A', 'B', 'C', 'D'][i] || '?';
+                b.innerHTML = `<span class="remote-big-letter">${letter}</span>`;
+            }
+        });
+    }
+
+    if (isTvHost) {
+        document.querySelectorAll('#options .opt-btn').forEach(b => {
+            b.disabled = true;
+            b.classList.add('tv-showcase-opt');
+        });
+    } else if (alreadyAnswered) {
         const btns = document.querySelectorAll('#options .opt-btn');
         btns.forEach((b, i) => {
             b.disabled = true;
@@ -2731,7 +2821,7 @@ function applyQuestionStart(data, opts = {}) {
     scheduleSyncWatchdog(endsAtClient);
 
     startTimer(data.timePerQ, () => {
-        if (!answeredLocked) {
+        if (!answeredLocked && !isTvHost) {
             answeredLocked = true;
             document.querySelectorAll('#options .opt-btn').forEach(b => { b.disabled = true; });
             document.getElementById('btn-5050').disabled = true;
@@ -2772,9 +2862,28 @@ function applyRoundReveal(data, isResync = false) {
         }
     });
 
+    const isTvHost = isTvHostView(data.state);
+    const isTvRemote = isTvRemoteView(data.state);
+    const tvWait = document.getElementById('tv-remote-wait');
+    if (tvWait) tvWait.classList.add('hidden');
+    const tvPill = document.getElementById('tv-answered-pill');
+    if (tvPill) tvPill.classList.add('hidden');
+
     const me = data.results.find(r => r.id === socket.id);
     const fb = document.getElementById('feedback-banner');
-    if (me) {
+    if (isTvHost) {
+        const okCount = data.results.filter(r => r.correct).length;
+        const multTag = data.multiplier === 2 ? ' • FINAŁ ×2!' : '';
+        fb.className = okCount > 0 ? 'feedback-ok' : 'feedback-bad';
+        fb.innerText = `📊 Poprawnie odpowiedziało: ${okCount} / ${data.results.length} graczy${multTag}`;
+        if (noAnswerPlayers.length > 0) {
+            fb.innerText += `  •  ⏱️ Bez odpowiedzi: ${noAnswerPlayers.join(', ')}`;
+        }
+        if (!isResync) {
+            if (okCount > 0) { sfx.correct(); launchBurst(data.multiplier === 2 ? 3 : 2); }
+            else sfx.wrong();
+        }
+    } else if (me) {
         if (me.choice >= 0 && me.choice !== data.correctIndex && btns[me.choice]) {
             btns[me.choice].classList.add('wrong');
         }
@@ -2792,7 +2901,7 @@ function applyRoundReveal(data, isResync = false) {
             fb.innerText = me.choice === -1 ? '⏱️ Koniec czasu!' : '❌ Błędna odpowiedź!';
             if (!isResync) sfx.wrong();
         }
-        if (noAnswerPlayers.length > 0) {
+        if (!isTvRemote && noAnswerPlayers.length > 0) {
             fb.innerText += `  •  ⏱️ Bez odpowiedzi: ${noAnswerPlayers.join(', ')}`;
         }
     }
@@ -2892,11 +3001,16 @@ if (socket) {
         } else if (state.status === 'playing' || state.status === 'reveal') {
             renderOnlineScoreboard(state);
             updateQuizBackButton();
-            if (state.status === 'playing' && answeredLocked) {
+            if (state.status === 'playing') {
                 const connected = state.players.filter(p => p.connected !== false);
                 const answeredCnt = connected.filter(p => p.answered).length;
-                document.getElementById('feedback-banner').innerText =
-                    `Odpowiedziało ${answeredCnt} / ${connected.length} graczy…`;
+                if (isTvHostView(state)) {
+                    const pill = document.getElementById('tv-answered-pill');
+                    if (pill) pill.innerText = `Odpowiedziało: ${answeredCnt} / ${connected.length} graczy`;
+                } else if (answeredLocked) {
+                    document.getElementById('feedback-banner').innerText =
+                        `Odpowiedziało ${answeredCnt} / ${connected.length} graczy…`;
+                }
             }
         }
     });
@@ -2905,6 +3019,7 @@ if (socket) {
         cancelPregameCountdown();
         clearSyncWatchdog();
         clearInterval(timerInterval);
+        clearTvModeUI();
         setOnlineRoomCode(null);
         onlineState = null;
         gameEnded = false;
@@ -2948,7 +3063,10 @@ if (socket) {
             if (p) p.answered = true;
             renderOnlineScoreboard(onlineState);
         }
-        if (answeredLocked) {
+        if (isTvHostView(onlineState)) {
+            const pill = document.getElementById('tv-answered-pill');
+            if (pill) pill.innerText = `Odpowiedziało: ${info.answeredCount} / ${info.totalPlayers} graczy`;
+        } else if (answeredLocked) {
             document.getElementById('feedback-banner').innerText =
                 `Odpowiedziało ${info.answeredCount} / ${info.totalPlayers} graczy…`;
         }
@@ -2961,6 +3079,7 @@ if (socket) {
     socket.on('gameEnded', (data) => {
         clearInterval(timerInterval);
         clearSyncWatchdog();
+        clearTvModeUI();
         gameEnded = true;
         onlineState = data.state;
         sfx.fanfare();
@@ -3096,6 +3215,7 @@ function backToMenu() {
     clearTimeout(localNextTimer);
     localNextTimer = null;
     setFinalRoundUI(false);
+    clearTvModeUI();
     gameEnded = false;
     if (mode === 'online' && socket) {
         socket.emit('leaveRoom');

@@ -2117,3 +2117,161 @@ select:focus-visible {
     .pod-col.place-3 .pod-block { height: 48px; }
     .q-step.is-final::after { font-size: 0.5rem; top: -11px; }
 }
+
+/* =========================================================
+   TRYB EKRAN NA TV + TELEFONY JAKO PILOTY (HOST / REMOTE)
+   ========================================================= */
+.btn-tv-mode {
+    border-color: rgba(252, 246, 186, 0.55);
+    color: var(--gold-2);
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.14), rgba(212, 175, 55, 0.04));
+}
+.btn-tv-mode:hover {
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.25), rgba(212, 175, 55, 0.10));
+    box-shadow: 0 0 22px rgba(212, 175, 55, 0.25);
+}
+
+/* Duże lobby na ekranie TV / laptopie (QR czytelny z kanapy) */
+.tv-host-lobby {
+    max-width: 860px;
+}
+.tv-host-lobby .code-value {
+    font-size: clamp(2.6rem, 6vw, 4rem);
+    letter-spacing: 12px;
+}
+.tv-host-lobby .qr-box img {
+    width: 196px;
+    height: 196px;
+}
+.tv-host-lobby .lobby-share-grid {
+    gap: 24px;
+    align-items: center;
+}
+
+/* Główny ekran TV podczas gry */
+.tv-host-mode {
+    max-width: 980px;
+}
+.tv-host-mode .q-container {
+    font-size: clamp(1.45rem, 3.2vw, 2.25rem);
+    line-height: 1.32;
+    margin: 14px auto 18px;
+    max-width: 92%;
+}
+.tv-host-mode .options-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+}
+.tv-host-mode .opt-btn.tv-showcase-opt {
+    cursor: default;
+    opacity: 1 !important;
+    min-height: 76px;
+    padding: 16px 20px;
+    font-size: clamp(1rem, 2vw, 1.25rem);
+    border-width: 1.5px;
+    pointer-events: none;
+}
+.tv-host-mode .opt-btn.tv-showcase-opt.correct {
+    transform: scale(1.02);
+    box-shadow: 0 0 28px rgba(46, 204, 113, 0.45);
+}
+
+.tv-answered-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 4px auto 6px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    color: var(--gold-2);
+    background: rgba(212, 175, 55, 0.14);
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Pilot na telefonie (Kahoot-style duże kafelki A/B/C/D) */
+.tv-remote-mode #question {
+    display: none;
+}
+.tv-remote-mode .options-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 10px;
+}
+.tv-remote-mode .options-grid .opt-btn {
+    min-height: clamp(104px, 22vh, 165px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border-width: 2px;
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38);
+    transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.2s ease;
+}
+.tv-remote-mode .options-grid .opt-btn:active:not(:disabled) {
+    transform: scale(0.95);
+}
+
+.tv-remote-mode .opt-btn[data-remote-idx="0"] {
+    background: linear-gradient(145deg, rgba(212, 175, 55, 0.32), rgba(145, 110, 22, 0.28));
+    border-color: rgba(252, 246, 186, 0.72);
+}
+.tv-remote-mode .opt-btn[data-remote-idx="1"] {
+    background: linear-gradient(145deg, rgba(16, 185, 129, 0.30), rgba(6, 95, 70, 0.28));
+    border-color: rgba(110, 231, 183, 0.72);
+}
+.tv-remote-mode .opt-btn[data-remote-idx="2"] {
+    background: linear-gradient(145deg, rgba(59, 130, 246, 0.30), rgba(30, 64, 175, 0.28));
+    border-color: rgba(147, 197, 253, 0.72);
+}
+.tv-remote-mode .opt-btn[data-remote-idx="3"] {
+    background: linear-gradient(145deg, rgba(244, 63, 94, 0.30), rgba(159, 18, 57, 0.28));
+    border-color: rgba(253, 164, 175, 0.72);
+}
+
+.remote-big-letter {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(2.4rem, 11vw, 3.6rem);
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    line-height: 1;
+}
+
+.tv-remote-wait {
+    margin: 12px auto 4px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: rgba(212, 175, 55, 0.12);
+    border: 1px solid rgba(252, 246, 186, 0.45);
+    text-align: center;
+}
+.tv-remote-wait-icon {
+    font-size: 1.9rem;
+    margin-bottom: 4px;
+}
+.tv-remote-wait-title {
+    font-weight: 800;
+    font-size: 1rem;
+    color: var(--gold-2);
+}
+.tv-remote-wait-sub {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 3px;
+}
+
+@media (max-width: 560px) {
+    .tv-remote-mode .options-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+    }
+    .tv-host-mode .options-grid {
+        grid-template-columns: 1fr;
+    }
+}

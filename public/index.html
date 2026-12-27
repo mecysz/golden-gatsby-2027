@@ -129,6 +129,7 @@
 
             <div class="btn-row" style="margin-top: 8px;">
                 <button class="btn-outline" id="btn-create-room" onclick="createOnlineRoom(false)" disabled>🔒 Stwórz prywatny pokój</button>
+                <button class="btn-outline btn-tv-mode" id="btn-create-tv-room" onclick="createOnlineRoom(false, true)" title="Otwórz duży ekran na TV/laptopie — znajomi odpowiadają ze swoich telefonów!">📺 Ekran na TV (piloty)</button>
             </div>
 
             <div class="join-code-row">
@@ -233,14 +234,20 @@
         </div>
 
         <div id="turn-indicator"></div>
+        <div class="tv-answered-pill hidden" id="tv-answered-pill">Odpowiedziało: 0 / 0</div>
         <div class="q-container" id="question">Ładowanie...</div>
 
-        <div class="lifelines-bar">
+        <div class="lifelines-bar" id="lifelines-bar">
             <button class="lifeline-btn" id="btn-5050" onclick="useLifeline5050()">🎯 50/50</button>
             <button class="lifeline-btn" id="btn-extra-time" onclick="useLifelineTime()">⏱️ +10s</button>
         </div>
 
         <div class="options-grid" id="options"></div>
+        <div class="tv-remote-wait hidden" id="tv-remote-wait">
+            <div class="tv-remote-wait-icon">👀</div>
+            <div class="tv-remote-wait-title">Odpowiedź wysłana!</div>
+            <div class="tv-remote-wait-sub">Patrz na ekran TV — za chwilę poznasz wynik.</div>
+        </div>
         <div id="feedback-banner"></div>
 
         <div class="reactions-bar hidden" id="reactions-bar">
