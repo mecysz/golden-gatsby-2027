@@ -275,7 +275,80 @@ const WIELKA_BAZA_PYTAN = [
     { k: "sport", d: "latwe", q: "Jak nazywa się najsłynniejsza koszykarska liga świata z USA?", o: ["NHL", "NBA", "NFL", "MLB"], a: 1 },
     { k: "sport", d: "srednie", q: "Ile maksymalnie minut trwa jedna kwarta w lidze koszykówki NBA?", o: ["10 minut", "12 minut", "15 minut", "20 minut"], a: 1 },
     { k: "sport", d: "latwe", q: "W której grze komputerowej układa się spadające kolorowe klocki w pełne linie?", o: ["Tetris", "Pac-Man", "FIFA", "CS2"], a: 0 },
-    { k: "sport", d: "latwe", q: "Które miasto kojarzy się z corocznym wyścigiem kolarskim kończącym się na Polach Elizejskich?", o: ["Rzym", "Paryż", "Berlin", "Londyn"], a: 1 }
+    { k: "sport", d: "latwe", q: "Które miasto kojarzy się z corocznym wyścigiem kolarskim kończącym się na Polach Elizejskich?", o: ["Rzym", "Paryż", "Berlin", "Londyn"], a: 1 },
+
+    // --- TRZECIA PORCJA: CIEKAWOSTKI I HITY IMPREZOWE (60, po 10 na kategorię) ---
+    // SYLWESTER (10)
+    { k: "sylwester", d: "srednie", q: "Który kraj jest ojczyzną fajerwerków (tam wynaleziono proch strzelniczy)?", o: ["Japonia", "Chiny", "Niemcy", "Włochy"], a: 1 },
+    { k: "sylwester", d: "srednie", q: "Ile atmosfer wynosi średnie ciśnienie w zamkniętej butelce szampana (więcej niż w oponie auta!)?", o: ["Ok. 1–2 atm", "Ok. 5–6 atm", "Ok. 15 atm", "Ok. 0,5 atm"], a: 1 },
+    { k: "sylwester", d: "srednie", q: "Przy jakiej słynnej atrakcji nad Tamizą w Londynie odbywa się wielki noworoczny pokaz fajerwerków?", o: ["London Eye", "Wembley", "Hyde Park Corner", "Big Ben od środka"], a: 0 },
+    { k: "sylwester", d: "srednie", q: "Co tradycyjnie wiesza się w Grecji na drzwiach wejściowych w Nowy Rok, żeby przyciągnąć odrodzenie i szczęście?", o: ["Cebulę", "Cytrynę", "Kukurydzę", "Czosnek"], a: 0 },
+    { k: "sylwester", d: "latwe", q: "Jak nazywa się zjawisko, gdy w Sylwestra dzwonisz do znajomych o 00:01 i sieć komórkowa nagle nie działa?", o: ["Przeciążenie sieci", "Cisza radiowa", "Efekt bumerangu", "Zjawisko Fata Morgana"], a: 0 },
+    { k: "sylwester", d: "srednie", q: "Które miasto w Europie znane jest z wielkiej sylwestrowej imprezy 'Hogmanay' z pochodniami?", o: ["Edynburg", "Dublin", "Lizbona", "Zurych"], a: 0 },
+    { k: "sylwester", d: "srednie", q: "Co według filipińskiej tradycji powinno mieć kształt koła w noc sylwestrową (ubranie, owoce na stole), by przyciągnąć fortunę?", o: ["Wszystko okrągłe — jak monety", "Wszystko trójkątne", "Wszystko fioletowe", "Wszystko zrobione ze szkła"], a: 0 },
+    { k: "sylwester", d: "srednie", q: "Jak nazywa się metalowy koszyczek z drucika, który trzyma korek w butelce szampana?", o: ["Muselet (agrafa)", "Kapslówka", "Stoperon", "Pierścień bąbelkowy"], a: 0 },
+    { k: "sylwester", d: "latwe", q: "Jaki jest statystycznie najbardziej znany 'Dzień Porzucania Postanowień Noworocznych' w styczniu?", o: ["Drugi piątek stycznia (Quitter's Day)", "1 stycznia o 8:00", "31 stycznia", "29 lutego"], a: 0 },
+    { k: "sylwester", d: "srednie", q: "W jakiej kolejności kontynenty witają Nowy Rok, zaczynając od pierwszego?", o: ["Oceania → Azja → Europa → obie Ameryki", "Ameryka Płn. → Europa → Azja → Oceania", "Europa → Azja → Afryka → Oceania", "Afryka → Oceania → Europa → Azja"], a: 0 },
+
+    // FILM & MUZYKA (10)
+    { k: "kultura", d: "srednie", q: "Jaki jest najbardziej kasowy film w historii kina (bez uwzględniania inflacji)?", o: ["Titanic", "Avatar", "Avengers: Koniec gry", "Król Lew"], a: 1 },
+    { k: "kultura", d: "srednie", q: "Który polski film z 1981 roku w reżyserii Stanisława Barei jest pełen kultowych cytatów o 'misiu' i 'klubie Tęcza'?", o: ["Miś", "Seksmisja", "Rejs", "Alternatywy 4"], a: 0 },
+    { k: "kultura", d: "latwe", q: "Kto zagrał rolę Tony'ego Starka / Iron Mana w filmach Marvela?", o: ["Chris Evans", "Robert Downey Jr.", "Chris Hemsworth", "Mark Ruffalo"], a: 1 },
+    { k: "kultura", d: "srednie", q: "W którym roku miała miejsce premiera pierwszego filmu z serii 'Matrix'?", o: ["1995", "1999", "2003", "2007"], a: 1 },
+    { k: "kultura", d: "srednie", q: "Jak nazywa się fikcyjne królestwo w serialu 'Gra o Tron', w którym toczy się walka o Żelazny Tron?", o: ["Narnia", "Westeros", "Śródziemie", "Tamriel"], a: 1 },
+    { k: "kultura", d: "srednie", q: "Który zespół nagrał słynny hit 'Smells Like Teen Spirit'?", o: ["Nirvana", "Metallica", "Pearl Jam", "Red Hot Chili Peppers"], a: 0 },
+    { k: "kultura", d: "latwe", q: "Jaki jest tytuł słynnej piosenki zespołu Village People, przy której wszyscy układają ręce w litery?", o: ["Y.M.C.A.", "Disco Inferno", "Stayin' Alive", "Macarena"], a: 0 },
+    { k: "kultura", d: "srednie", q: "Który polski serial opowiada o losach Ferdynanda Kiepskiego i jego sąsiada Mariana Paździocha?", o: ["Ranczo", "Świat według Kiepskich", "Miodowe lata", "13 posterunek"], a: 1 },
+    { k: "kultura", d: "srednie", q: "Jak nazywa się zespół, który wydał ponadczasowy album 'The Dark Side of the Moon'?", o: ["The Doors", "Pink Floyd", "Deep Purple", "Fleetwood Mac"], a: 1 },
+    { k: "kultura", d: "srednie", q: "Który aktor podkładał w polskiej wersji głos Osła w filmie 'Shrek'?", o: ["Cezary Pazura", "Jerzy Stuhr", "Zbigniew Zamachowski", "Maciej Stuhr"], a: 1 },
+
+    // ŚWIAT & CIEKAWOSTKI (10)
+    { k: "swiat", d: "srednie", q: "Który kraj ma flagę, która jako jedyna na świecie nie jest prostokątem ani kwadratem?", o: ["Szwajcaria", "Nepal", "Bhutan", "Mongolia"], a: 1 },
+    { k: "swiat", d: "srednie", q: "Ile wynosi przybliżona różnica czasu między Polską a Nowym Jorkiem (zimą w Sylwestra)?", o: ["Nowy Jork jest 3 godz. wcześniej", "Nowy Jork jest 6 godz. wcześniej", "Nowy Jork jest 6 godz. później", "Jest taka sama godzina"], a: 1 },
+    { k: "swiat", d: "srednie", q: "Które europejskie miasto leży na dwóch kontynentach — w Europie i Azji jednocześnie?", o: ["Ateny", "Stambuł", "Lizbona", "Wiedeń"], a: 1 },
+    { k: "swiat", d: "srednie", q: "Z jakiego kraju pochodzi popularna sauna i święty Mikołaj z Laponii (Rovaniemi)?", o: ["Szwecja", "Finlandia", "Norwegia", "Islandia"], a: 1 },
+    { k: "swiat", d: "srednie", q: "Które zwierzę w Australii potrafi skakać bardzo daleko, ale NIE potrafi chodzić do tyłu?", o: ["Kangur", "Koala", "Wombat", "Dziobak"], a: 0 },
+    { k: "swiat", d: "srednie", q: "Ile mniej więcej procent powierzchni Ziemi pokrywają oceany i morza?", o: ["Ok. 30%", "Ok. 50%", "Ok. 71%", "Ok. 92%"], a: 2 },
+    { k: "swiat", d: "srednie", q: "Która pustynia jest największą gorącą pustynią na świecie?", o: ["Gobi", "Sahara", "Kalahari", "Atakama"], a: 1 },
+    { k: "swiat", d: "srednie", q: "Jak nazywa się słynne jezioro w Szkocji, w którym według legendy żyje potwór Nessie?", o: ["Loch Ness", "Loch Lomond", "Jezioro Genewskie", "Bajkał"], a: 0 },
+    { k: "swiat", d: "srednie", q: "Które miasto w Polsce ma w herbie koziołki, które codziennie o 12:00 trykają się na wieży ratusza?", o: ["Toruń", "Poznań", "Bydgoszcz", "Gniezno"], a: 1 },
+    { k: "swiat", d: "srednie", q: "Jakie zwierzę ma czarną skórę pod białym futrem, co pomaga mu zatrzymywać ciepło w Arktyce?", o: ["Niedźwiedź polarny", "Lis polarny", "Zając bielak", "Foka pospolita"], a: 0 },
+
+    // JEDZENIE & DRINKI (10)
+    { k: "jedzenie", d: "srednie", q: "Który napój gazowany z początku był reklamowany jako lek/tonik wynaleziony w aptece w Atlancie w 1886 roku?", o: ["Pepsi", "Coca-Cola", "Red Bull", "Mountain Dew"], a: 1 },
+    { k: "jedzenie", d: "srednie", q: "Który produkt pszczeli praktycznie nigdy się nie psuje — w egipskich grobowcach znajdowano go po tysiącach lat?", o: ["Miód", "Wosk mleczny", "Syrop klonowy", "Cukier trzcinowy"], a: 0 },
+    { k: "jedzenie", d: "srednie", q: "Z jakiego kraju pochodzi słynna potrawa paella z ryżem i owocami morza?", o: ["Włochy", "Hiszpania", "Portugalia", "Grecja"], a: 1 },
+    { k: "jedzenie", d: "srednie", q: "Jaki jest główny składnik klasycznego włoskiego tiramisu w warstwie pod kremem?", o: ["Biszkopty savoiardi namoczone w kawie", "Herbatniki kokosowe", "Ciasto francuskie", "Wafle ryżowe"], a: 0 },
+    { k: "jedzenie", d: "srednie", q: "Który koktajl jest ulubionym drinkiem Jamesa Bonda ('wstrząśnięte, nie zmieszane')?", o: ["Martini", "Mojito", "Bloody Mary", "Piña Colada"], a: 0 },
+    { k: "jedzenie", d: "srednie", q: "Co oznacza japońskie słowo 'wasabi' w kuchni? (Podpowiedź: często w restauracjach zastępuje je chrzan!)", o: ["Chrzan japoński", "Słodki sos śliwkowy", "Marynowany imbir", "Trawę cytrynową"], a: 0 },
+    { k: "jedzenie", d: "latwe", q: "Jak nazywa się klasyczny koktajl z białego rumu, soku ananasowego i mleczka kokosowego?", o: ["Piña Colada", "Margarita", "Cosmopolitan", "Caipirinha"], a: 0 },
+    { k: "jedzenie", d: "srednie", q: "Z czego głównie robi się klasyczny polski sos tatarski?", o: ["Majonez, grzybki marynowane i ogórki kiszone", "Pomidor, bazylia i oliwa", "Jogurt, mięta i cytryna", "Musztarda, miód i imbir"], a: 0 },
+    { k: "jedzenie", d: "srednie", q: "Który kraj jest największym producentem kawy na świecie?", o: ["Kolumbia", "Brazylia", "Włochy", "Etiopia"], a: 1 },
+    { k: "jedzenie", d: "srednie", q: "W jakiej części rośliny rosną orzeszki ziemne (fistaszki)?", o: ["Pod ziemią", "Na wysokich palmach", "Na pnączach jak winogrona", "W szyszkach"], a: 0 },
+
+    // NAUKA & HISTORIA (10)
+    { k: "nauka", d: "srednie", q: "Która planeta w naszym Układzie Słonecznym jest najgorętsza (mimo że nie jest najbliżej Słońca)?", o: ["Merkury", "Wenus", "Mars", "Jowisz"], a: 1 },
+    { k: "nauka", d: "srednie", q: "Który wynalazek powstał jako pierwszy: zapałki czy zapalniczka?", o: ["Zapalniczka (1823)", "Zapałki (1826)", "Powstały w tym samym roku", "Najpierw były zapałki sztormowe"], a: 0 },
+    { k: "nauka", d: "srednie", q: "Co oznacza skrót 'Wi-Fi' w informatyce?", o: ["Nie jest to oficjalnie skrót od konkretnych słów (marketingowa nazwa)", "Wireless Fidelity w patencie NASA", "Wide Fiber Internet", "World Free Interface"], a: 0 },
+    { k: "nauka", d: "srednie", q: "Ile wynosi czas, w którym światło ze Słońca dociera do Ziemi?", o: ["Ok. 8 minut", "Ok. 8 sekund", "Ok. 1 godziny", "Dociera natychmiast"], a: 0 },
+    { k: "nauka", d: "srednie", q: "Jaka część ciała człowieka jako jedyna NIE przestaje rosnąć w wieku dorosłym (niektóre tkanki chrzęstne)?", o: ["Nos i uszy", "Paznokcie w ogóle nie rosną", "Kolana", "Kciuki"], a: 0 },
+    { k: "nauka", d: "srednie", q: "Który słynny wynalazca zbudował samochód Ford Model T i upowszechnił taśmę produkcyjną?", o: ["Henry Ford", "Nikola Tesla", "Thomas Edison", "Karl Benz"], a: 0 },
+    { k: "nauka", d: "srednie", q: "W którym roku Polska odzyskała niepodległość po 123 latach zaborów?", o: ["1914", "1918", "1920", "1939"], a: 1 },
+    { k: "nauka", d: "srednie", q: "Który metal jest ciekły w temperaturze pokojowej?", o: ["Rtęć", "Ołów", "Cyna", "Aluminium"], a: 0 },
+    { k: "nauka", d: "srednie", q: "Ile ludzkie serce wykonuje mniej więcej uderzeń w ciągu jednej doby?", o: ["Ok. 10 000", "Ok. 100 000", "Ok. 1 000 000", "Ok. 500"], a: 1 },
+    { k: "nauka", d: "srednie", q: "Z jakiej przyczyny na Ziemi występują pory roku?", o: ["Z powodu nachylenia osi Ziemi", "Bo Ziemia czasem zwalnia", "Bo Księżyc zasłania Słońce", "Przez wybuchy wulkanów"], a: 0 },
+
+    // SPORT & GRY (10)
+    { k: "sport", d: "srednie", q: "Który piłkarz jako jedyny w historii zdobył 3 mistrzostwa świata jako zawodnik?", o: ["Diego Maradona", "Pelé", "Lionel Messi", "Cristiano Ronaldo"], a: 1 },
+    { k: "sport", d: "srednie", q: "Ile wynosi rekordowy wynik sprintu Usaina Bolta na 100 metrów (2009)?", o: ["9,58 s", "8,99 s", "9,92 s", "10,05 s"], a: 0 },
+    { k: "sport", d: "srednie", q: "W jakiej słynnej grze RPG gracz wciela się w Geralta z Rivii, łowcę potworów?", o: ["Wiedźmin", "Skyrim", "Gothic", "Cyberpunk 2077"], a: 0 },
+    { k: "sport", d: "srednie", q: "Która gra planszowa polega na dawaniu jednowyrazowych skojarzeń do pięknie ilustrowanych kart?", o: ["Dixit", "Chińczyk", "Warcaby", "Szachy"], a: 0 },
+    { k: "sport", d: "latwe", q: "Ile rund trwa standardowa walka bokserska o pas mistrza świata?", o: ["6", "10", "12", "15"], a: 2 },
+    { k: "sport", d: "srednie", q: "W którym kraju odbyły się Mistrzostwa Świata w piłce nożnej w 2022 roku?", o: ["Katar", "Rosja", "Brazylia", "USA"], a: 0 },
+    { k: "sport", d: "srednie", q: "Jak nazywa się żółty, okrągły bohater starej gry arcade, który ucieka przed duchami i zjada kropki?", o: ["Pac-Man", "Sonic", "Mario", "Bomberman"], a: 0 },
+    { k: "sport", d: "srednie", q: "Ile maksymalnie punktów można zdobyć w jednym rzucie lotką w klasycznej grze w darta?", o: ["50", "60 (potrójna 20)", "100", "40"], a: 1 },
+    { k: "sport", d: "srednie", q: "Który kraj ma najwięcej zdobytych tytułów mistrza świata w piłce nożnej (5)?", o: ["Niemcy", "Włochy", "Brazylia", "Argentyna"], a: 2 },
+    { k: "sport", d: "srednie", q: "Jak nazywa się najsłynniejsza seria wyścigów samochodowych świata z bolidami (m.in. Verstappen, Hamilton)?", o: ["Formuła 1", "WRC", "NASCAR", "MotoGP"], a: 0 }
 ];
 
 const PYTANIA_PF = [
@@ -353,7 +426,38 @@ const PYTANIA_PF = [
     { k: "jedzenie", q: "Klasyczny włoski deser tiramisu zawiera kawę i serek mascarpone.", o: ["Prawda", "Fałsz"], a: 0 },
     { k: "jedzenie", q: "Francuski rogalik croissant jest tradycyjnie robiony z ziemniaków.", o: ["Prawda", "Fałsz"], a: 1 },
     { k: "sport", q: "Na fladze olimpijskiej znajduje się dokładnie 5 splecionych kółek.", o: ["Prawda", "Fałsz"], a: 0 },
-    { k: "sport", q: "Mecz piłki nożnej bez dogrywki trwa 120 minut.", o: ["Prawda", "Fałsz"], a: 1 }
+    { k: "sport", q: "Mecz piłki nożnej bez dogrywki trwa 120 minut.", o: ["Prawda", "Fałsz"], a: 1 },
+
+    // --- NOWA PORCJA PRAWDA/FAŁSZ: CIEKAWOSTKI (24: 12P / 12F, po 4 na kategorię) ---
+    { k: "sylwester", q: "Ciśnienie w butelce szampana jest większe niż w typowej oponie samochodowej.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "sylwester", q: "Nowy Jork wita Nowy Rok wcześniej niż Warszawa.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "sylwester", q: "Fajerwerki wynaleziono w Chinach.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "sylwester", q: "W Brazylii na Nowy Rok tradycyjnie ubiera się na czarno, żeby przyciągnąć pokój.", o: ["Prawda", "Fałsz"], a: 1 },
+
+    { k: "swiat", q: "Stambuł leży jednocześnie w Europie i w Azji.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "swiat", q: "Flaga Nepalu jest idealnym kwadratem.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "swiat", q: "Niedźwiedź polarny ma czarną skórę pod białym futrem.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "swiat", q: "Kangury potrafią z łatwością szybko chodzić do tyłu.", o: ["Prawda", "Fałsz"], a: 1 },
+
+    { k: "nauka", q: "Wenus jest najgorętszą planetą w naszym Układzie Słonecznym.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "nauka", q: "Światło ze Słońca dociera do Ziemi w mniej niż jedną sekundę.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "nauka", q: "Rtęć jest metalem, który w temperaturze pokojowej jest ciekły.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "nauka", q: "Zapałki wynaleziono wcześniej niż zapalniczkę.", o: ["Prawda", "Fałsz"], a: 1 },
+
+    { k: "kultura", q: "Avatar jest najbardziej kasowym filmem w historii kina (bez inflacji).", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "kultura", q: "Zespół Nirvana powstał w Londynie.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "kultura", q: "W polskiej wersji filmu 'Shrek' głosu Osłowi użyczył Jerzy Stuhr.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "kultura", q: "Pierwszy film z serii 'Matrix' miał premierę w 2010 roku.", o: ["Prawda", "Fałsz"], a: 1 },
+
+    { k: "jedzenie", q: "Prawdziwy miód pszczeli praktycznie nigdy się nie psuje.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "jedzenie", q: "Orzeszki ziemne (fistaszki) rosną wysoko na drzewach.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "jedzenie", q: "Brazylia jest największym producentem kawy na świecie.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "jedzenie", q: "Paella to tradycyjna narodowa potrawa Niemiec.", o: ["Prawda", "Fałsz"], a: 1 },
+
+    { k: "sport", q: "W jednym rzucie lotką w darta można zdobyć maksymalnie 60 punktów.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "sport", q: "Niemcy mają najwięcej tytułów mistrza świata w piłce nożnej (5).", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "sport", q: "Walka bokserska o pas mistrza świata trwa standardowo 12 rund.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "sport", q: "Rekord świata Usaina Bolta na 100 m wynosi ponad 10 sekund.", o: ["Prawda", "Fałsz"], a: 1 }
 ];
 
 if (typeof module !== 'undefined' && module.exports) {
