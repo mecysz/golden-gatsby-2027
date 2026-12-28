@@ -594,12 +594,31 @@ function sanitizeSettings(input, base) {
 function getPublicRoomsList() {
     const list = [];
     for (const room of rooms.values()) {
-        if (!room.isPublic || room.status !== 'lobby' || room.players.length >= MAX_PLAYERS) continue;
+        if (!room.isPublic) continue;
         // Nie pokazuj otwartego pokoju, w którym chwilowo wszyscy są rozłączeni
         if (!room.players.some(p => p.connected !== false)) continue;
         const host = room.players.find(p => p.id === room.hostId) || room.players[0];
+        const totalQ = room.questions && room.questions.length > 0
+            ? room.questions.length
+            : (room.settings?.qCount || 10);
+        const currentQ = Math.min(totalQ, (room.currentIndex || 0) + 1);
+        const isLobby = room.status === 'lobby';
+        const isFull = room.players.length >= MAX_PLAYERS;
+        // Szacowany czas do końca gry (pozostałe pytania × śr. czas rundy, maks. w minutach)
+        let estWaitSec = 0;
+        if (room.status === 'countdown' || room.status === 'playing' || room.status === 'reveal') {
+            const remainingQs = Math.max(0, totalQ - (room.currentIndex || 0) - (room.status === 'reveal' ? 1 : 0));
+            const avgPerQ = Math.min(room.settings?.timePerQ || 20, 18) + (REVEAL_DELAY_MS / 1000);
+            estWaitSec = Math.round(remainingQs * avgPerQ);
+        }
         list.push({
             code: room.code,
+            status: room.status,
+            isJoinable: isLobby && !isFull,
+            isFull,
+            currentQ,
+            totalQ,
+            estWaitSec,
             hostName: host ? host.name : 'Gospodarz',
             hostAvatar: host ? sanitizeAvatar(host.avatar) : '🥂',
             count: room.players.length,
@@ -608,6 +627,8 @@ function getPublicRoomsList() {
             settings: room.settings
         });
     }
+    // Najpierw pokoje, do których można od razu dołączyć, potem trwające/pełne
+    list.sort((a, b) => Number(b.isJoinable) - Number(a.isJoinable));
     return list;
 }
 
@@ -1073,6 +1094,7 @@ function sendCurrentQuestion(room) {
     room.roundStartedAt = Date.now();
 
     io.to(room.code).emit('questionStart', buildQuestionPayload(room));
+    if (room.isPublic) broadcastPublicRooms();
 
     // Zapas 1s na opóźnienia sieciowe
     room.roundTimer = setTimeout(() => {
@@ -1134,6 +1156,7 @@ function finishGame(room, reason = null) {
     endPayload.challenge = room.currentChallenge;
 
     io.to(room.code).emit('gameEnded', endPayload);
+    if (room.isPublic) broadcastPublicRooms();
 }
 
 io.on('connection', (socket) => {

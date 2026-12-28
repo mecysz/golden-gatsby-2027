@@ -1952,9 +1952,19 @@ function renderPublicRooms(list) {
     const nameInput = document.getElementById('online-name');
     const nameOk = nameInput ? nameInput.value.trim().length >= 2 : false;
 
+    const joinableCount = publicRoomsCache.filter(r => r.isJoinable !== false && (!r.status || r.status === 'lobby') && !r.isFull).length;
+    const playingCount = publicRoomsCache.filter(r => r.status && r.status !== 'lobby').length;
+
     if (badge) {
-        const dot = publicRoomsCache.length > 0 ? '🟢' : '⚪';
-        badge.innerText = `${dot} Otwarte pokoje: ${publicRoomsCache.length}`;
+        if (joinableCount > 0 && playingCount > 0) {
+            badge.innerText = `🟢 Otwarte: ${joinableCount}  •  🔥 W trakcie gry: ${playingCount}`;
+        } else if (joinableCount > 0) {
+            badge.innerText = `🟢 Otwarte pokoje: ${joinableCount}`;
+        } else if (playingCount > 0) {
+            badge.innerText = `🔥 Aktywne gry: ${playingCount} (wolne miejsca wkrótce)`;
+        } else {
+            badge.innerText = '⚪ Otwarte pokoje: 0';
+        }
     }
     if (createBtn) {
         createBtn.innerText = publicRoomsCache.length > 0
@@ -1970,24 +1980,47 @@ function renderPublicRooms(list) {
     }
 
     publicRoomsCache.forEach(room => {
+        const isJoinable = room.isJoinable !== false && (!room.status || room.status === 'lobby') && !room.isFull;
         const row = document.createElement('div');
-        row.className = 'public-room-item';
+        row.className = 'public-room-item' + (isJoinable ? '' : ' is-busy');
         const fmt = room.settings?.format === 'pf' ? '⚡ P/F' : '🎯 ABCD';
         const catObj = KATEGORIE[room.settings?.category] || KATEGORIE.all;
-        const qCount = room.settings?.qCount || 10;
+        const qCount = room.totalQ || room.settings?.qCount || 10;
         const t = room.settings?.timePerQ || 20;
+
+        let subLine = `${fmt} • ${catObj.ikona} ${escapeHtml(catObj.nazwa)} • ${qCount} pyt. • ${t}s`;
+        let rightAction = `<button class="public-join-btn" ${nameOk ? '' : 'disabled'}>Dołącz</button>`;
+
+        if (!isJoinable) {
+            if (room.status === 'lobby' && room.isFull) {
+                rightAction = `<span class="public-status-pill">Pełny</span>`;
+            } else if (room.status === 'ended') {
+                subLine = `🏁 Koniec rundy • ${fmt} • ${catObj.ikona} ${escapeHtml(catObj.nazwa)}`;
+                rightAction = `<span class="public-status-pill is-soon">Zaraz lobby</span>`;
+            } else {
+                const waitMin = room.estWaitSec > 0 ? Math.max(1, Math.ceil(room.estWaitSec / 60)) : 1;
+                const progressText = room.status === 'countdown'
+                    ? '⏳ Startuje…'
+                    : `🔥 Pyt. ${room.currentQ || 1}/${qCount}`;
+                subLine = `${progressText} • ~${waitMin} min • ${fmt}`;
+                rightAction = `<span class="public-status-pill">W trakcie</span>`;
+            }
+        }
+
         row.innerHTML = `
             <div>
                 <div class="public-room-host">👑 ${escapeHtml(room.hostAvatar || '🥂')} ${escapeHtml(room.hostName)}${room.hasPassword ? ' 🔒' : ''}</div>
-                <div class="public-room-meta">${fmt} • ${catObj.ikona} ${escapeHtml(catObj.nazwa)} • ${qCount} pyt. • ${t}s</div>
+                <div class="public-room-meta">${subLine}</div>
             </div>
             <div class="public-room-right">
                 <span class="public-room-count">${room.count}/${room.max}</span>
-                <button class="public-join-btn" ${nameOk ? '' : 'disabled'}>Dołącz</button>
+                ${rightAction}
             </div>
         `;
-        const joinBtn = row.querySelector('.public-join-btn');
-        joinBtn.onclick = () => joinPublicRoom(room.code, room.hasPassword);
+        if (isJoinable) {
+            const joinBtn = row.querySelector('.public-join-btn');
+            if (joinBtn) joinBtn.onclick = () => joinPublicRoom(room.code, room.hasPassword);
+        }
         wrap.appendChild(row);
     });
 }
