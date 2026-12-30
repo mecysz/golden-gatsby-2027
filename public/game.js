@@ -599,7 +599,7 @@ function updateCountdown() {
         }
         return;
     }
-    if (!midnightAutoTriggered && diff <= 10500 && diff > 0) {
+    if (!midnightAutoTriggered && diff <= 60500 && diff > 0) {
         midnightAutoTriggered = true;
         triggerMidnightShow(false);
     }
@@ -705,7 +705,7 @@ function triggerMidnightShow(isPreview = false) {
     if (replayBtn) replayBtn.classList.add('hidden');
     numEl.classList.remove('is-year');
 
-    let n = isPreview ? 5 : 10;
+    let n = 60;
     sub.innerText = isPreview ? 'PODGLĄD ODLICZANIA DO 2027' : 'ODLICZANIE DO NOWEGO ROKU 2027';
 
     function paintStep() {
@@ -714,15 +714,17 @@ function triggerMidnightShow(isPreview = false) {
             numEl.style.animation = 'none';
             void numEl.offsetWidth;
             numEl.style.animation = 'midnightPop 0.6s cubic-bezier(0.18, 1.35, 0.32, 1)';
-            if (ring) ring.classList.toggle('is-urgent', n <= 3);
+            if (ring) ring.classList.toggle('is-urgent', n <= 10);
 
-            // Coraz mocniejszy dźwięk + rakiety zapowiadające finał!
+            // Budowanie napięcia przez całą minutę: spokojnie -> przyspieszenie -> finał!
             if (n <= 3) {
                 playTone(n === 1 ? 880 : (n === 2 ? 660 : 523.25), 0.16, 'triangle', 0.16);
                 launchBurst(n === 1 ? 4 : (n === 2 ? 3 : 2));
-            } else {
+            } else if (n <= 10) {
                 sfx.tick();
                 if (n % 2 === 0) launchBurst(1);
+            } else if (n % 4 === 0) {
+                launchBurst(1);
             }
         } else {
             sub.innerText = '✨ SZCZĘŚLIWEGO NOWEGO ROKU! ✨';
