@@ -618,15 +618,93 @@ function updateCountdown() {
     }
 }
 
+let midnightFinaleTimers = [];
+
+function clearMidnightTimers() {
+    clearInterval(midnightInterval);
+    midnightInterval = null;
+    midnightFinaleTimers.forEach(id => clearTimeout(id));
+    midnightFinaleTimers = [];
+}
+
+function launchPanoramicSalvo(count = 5, spreadMin = 0.08, spreadMax = 0.92, yMin = 0.14, yMax = 0.44, forcedType = null) {
+    for (let i = 0; i < count; i++) {
+        const t = setTimeout(() => {
+            const frac = count > 1 ? i / (count - 1) : 0.5;
+            const x = canvas.width * (spreadMin + frac * (spreadMax - spreadMin) + (Math.random() - 0.5) * 0.06);
+            const y = canvas.height * (yMin + Math.random() * (yMax - yMin));
+            fwArray.push(new Firework(x, y, forcedType));
+        }, i * 110);
+        midnightFinaleTimers.push(t);
+    }
+}
+
+function triggerMidnightFinaleChoreography() {
+    const flash = document.getElementById('midnight-flash');
+    const content = document.getElementById('midnight-content');
+    if (flash) {
+        flash.classList.remove('is-flashing');
+        void flash.offsetWidth;
+        flash.classList.add('is-flashing');
+    }
+    if (content) {
+        content.classList.remove('is-shaking');
+        void content.offsetWidth;
+        content.classList.add('is-shaking');
+    }
+
+    // Fala 1 (0ms): panoramiczna salwa otwarcia 5 rakiet przez całe niebo!
+    launchPanoramicSalvo(5, 0.10, 0.90, 0.16, 0.40);
+    // Fala 2 (550ms): wielkie serce na środku + 2 symetryczne rozbłyski
+    midnightFinaleTimers.push(setTimeout(() => {
+        fwArray.push(new Firework(canvas.width * 0.5, canvas.height * 0.28, 'heart'));
+        fwArray.push(new Firework(canvas.width * 0.24, canvas.height * 0.24));
+        fwArray.push(new Firework(canvas.width * 0.76, canvas.height * 0.24));
+    }, 550));
+    // Fala 3 (1250ms): zmasowany ostrzał 7 rakiet (pełna panorama!)
+    midnightFinaleTimers.push(setTimeout(() => {
+        launchPanoramicSalvo(7, 0.07, 0.93, 0.13, 0.46);
+    }, 1250));
+    // Fala 4 (2200ms): druga fala wysokich koron
+    midnightFinaleTimers.push(setTimeout(() => {
+        launchBurst(6);
+        if (content) {
+            content.classList.remove('is-shaking');
+            void content.offsetWidth;
+            content.classList.add('is-shaking');
+        }
+    }, 2200));
+    // Fale 5–9: nieprzerwany pokaz sylwestrowy przez kolejne ~9 sekund!
+    [3300, 4400, 5600, 6900, 8300, 9800].forEach((delay, idx) => {
+        midnightFinaleTimers.push(setTimeout(() => {
+            if (idx % 2 === 0) {
+                launchPanoramicSalvo(5, 0.12, 0.88, 0.14, 0.45);
+            } else {
+                launchBurst(4);
+                fwArray.push(new Firework(canvas.width * (0.25 + Math.random() * 0.5), canvas.height * 0.22, idx === 3 ? 'heart' : null));
+            }
+        }, delay));
+    });
+}
+
 function triggerMidnightShow(isPreview = false) {
     ensureAudio();
     const overlay = document.getElementById('midnight-overlay');
     const sub = document.getElementById('midnight-sub');
     const numEl = document.getElementById('midnight-num');
+    const ring = document.getElementById('midnight-ring');
+    const cel = document.getElementById('midnight-celebrate');
+    const replayBtn = document.getElementById('btn-midnight-replay');
     if (!overlay || !sub || !numEl) return;
 
-    clearInterval(midnightInterval);
+    clearMidnightTimers();
+    document.body.classList.add('midnight-active');
     overlay.classList.remove('hidden');
+    if (ring) ring.classList.remove('is-urgent', 'is-finale');
+    if (cel) cel.classList.add('hidden');
+    if (replayBtn) replayBtn.classList.add('hidden');
+    numEl.classList.remove('is-year');
+
     let n = isPreview ? 5 : 10;
     sub.innerText = isPreview ? 'PODGLĄD ODLICZANIA DO 2027' : 'ODLICZANIE DO NOWEGO ROKU 2027';
 
@@ -635,17 +713,34 @@ function triggerMidnightShow(isPreview = false) {
             numEl.innerText = String(n);
             numEl.style.animation = 'none';
             void numEl.offsetWidth;
-            numEl.style.animation = 'midnightPop 0.6s ease-out';
-            sfx.tick();
+            numEl.style.animation = 'midnightPop 0.6s cubic-bezier(0.18, 1.35, 0.32, 1)';
+            if (ring) ring.classList.toggle('is-urgent', n <= 3);
+
+            // Coraz mocniejszy dźwięk + rakiety zapowiadające finał!
+            if (n <= 3) {
+                playTone(n === 1 ? 880 : (n === 2 ? 660 : 523.25), 0.16, 'triangle', 0.16);
+                launchBurst(n === 1 ? 4 : (n === 2 ? 3 : 2));
+            } else {
+                sfx.tick();
+                if (n % 2 === 0) launchBurst(1);
+            }
         } else {
-            sub.innerText = 'SZCZĘŚLIWEGO NOWEGO ROKU!';
+            sub.innerText = '✨ SZCZĘŚLIWEGO NOWEGO ROKU! ✨';
             numEl.innerText = '2027 🥂';
+            numEl.classList.add('is-year');
             numEl.style.animation = 'none';
             void numEl.offsetWidth;
-            numEl.style.animation = 'midnightPop 0.7s ease-out';
+            numEl.style.animation = 'midnightPop 0.75s cubic-bezier(0.18, 1.35, 0.32, 1)';
+            if (ring) {
+                ring.classList.remove('is-urgent');
+                ring.classList.add('is-finale');
+            }
+            if (cel) cel.classList.remove('hidden');
+            if (replayBtn) replayBtn.classList.remove('hidden');
             sfx.fanfare();
-            launchBurst(6);
+            triggerMidnightFinaleChoreography();
             clearInterval(midnightInterval);
+            midnightInterval = null;
         }
         n--;
     }
@@ -654,7 +749,8 @@ function triggerMidnightShow(isPreview = false) {
 }
 
 function closeMidnightOverlay() {
-    clearInterval(midnightInterval);
+    clearMidnightTimers();
+    document.body.classList.remove('midnight-active');
     document.getElementById('midnight-overlay').classList.add('hidden');
 }
 updateCountdown();

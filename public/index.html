@@ -373,10 +373,17 @@
 
 <!-- PEŁNOEKRANOWE ODLICZANIE O PÓŁNOCY -->
 <div class="midnight-overlay hidden" id="midnight-overlay">
-    <div class="midnight-content">
+    <div class="midnight-flash" id="midnight-flash" aria-hidden="true"></div>
+    <div class="midnight-content" id="midnight-content">
         <div class="midnight-sub" id="midnight-sub">ODLICZANIE DO NOWEGO ROKU</div>
-        <div class="midnight-num" id="midnight-num">10</div>
-        <button class="btn-outline" style="margin-top: 24px;" onclick="closeMidnightOverlay()">Zamknij</button>
+        <div class="midnight-ring" id="midnight-ring">
+            <div class="midnight-num" id="midnight-num">10</div>
+        </div>
+        <div class="midnight-celebrate hidden" id="midnight-celebrate">NIECH TEN ROK BĘDZIE ZŁOTY! ✨🥂🎆</div>
+        <div class="btn-row" style="margin-top: 26px; justify-content: center;">
+            <button class="btn-gold hidden" id="btn-midnight-replay" onclick="triggerMidnightShow(true)">🎆 Jeszcze raz!</button>
+            <button class="btn-outline" onclick="closeMidnightOverlay()">Zamknij</button>
+        </div>
     </div>
 </div>
 

@@ -322,24 +322,111 @@ html, body {
     border-color: rgba(231, 76, 60, 0.45);
 }
 
+/* Podniesienie fajerwerków NAD przyciemnienie podczas pokazu o północy! */
+body.midnight-active #fwCanvas {
+    z-index: 122;
+}
+body.midnight-active #ui-layer,
+body.midnight-active .top-bar {
+    opacity: 0.12;
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+}
+
 .midnight-overlay {
     position: fixed;
     inset: 0;
     z-index: 120;
-    background: radial-gradient(circle at center, rgba(20, 16, 6, 0.88), rgba(0, 0, 0, 0.94));
+    background: radial-gradient(circle at center, rgba(22, 16, 4, 0.32), rgba(2, 2, 6, 0.62));
     display: flex;
     align-items: center;
     justify-content: center;
     text-align: center;
     padding: 20px;
+    pointer-events: auto;
+}
+
+.midnight-flash {
+    position: fixed;
+    inset: 0;
+    z-index: 123;
+    pointer-events: none;
+    background: radial-gradient(circle at center, rgba(255, 250, 210, 0.92), rgba(212, 175, 55, 0.45) 45%, transparent 78%);
+    opacity: 0;
+}
+.midnight-flash.is-flashing {
+    animation: midnightFlash 0.95s ease-out forwards;
+}
+@keyframes midnightFlash {
+    0% { opacity: 0.95; }
+    18% { opacity: 0.55; }
+    100% { opacity: 0; }
+}
+
+.midnight-content {
+    position: relative;
+    z-index: 125;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 92vw;
+}
+.midnight-content.is-shaking {
+    animation: midnightShake 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+@keyframes midnightShake {
+    0%, 100% { transform: translate(0, 0); }
+    15% { transform: translate(-8px, 6px) scale(1.02); }
+    30% { transform: translate(8px, -6px) scale(1.01); }
+    45% { transform: translate(-6px, -4px); }
+    60% { transform: translate(6px, 5px); }
+    75% { transform: translate(-3px, 2px); }
 }
 
 .midnight-sub {
     font-family: 'Cinzel Decorative', serif;
     color: var(--gold-2);
     letter-spacing: 5px;
-    font-size: clamp(0.9rem, 3vw, 1.35rem);
-    margin-bottom: 10px;
+    font-size: clamp(0.88rem, 3vw, 1.45rem);
+    margin-bottom: 18px;
+    text-shadow: 0 0 22px rgba(252, 246, 186, 0.75), 0 4px 16px rgba(0, 0, 0, 0.9);
+}
+
+.midnight-ring {
+    width: clamp(180px, 44vw, 290px);
+    height: clamp(180px, 44vw, 290px);
+    border-radius: 50%;
+    border: 3px solid rgba(252, 246, 186, 0.72);
+    box-shadow:
+        0 0 45px rgba(212, 175, 55, 0.55),
+        0 0 110px rgba(212, 175, 55, 0.28),
+        inset 0 0 40px rgba(212, 175, 55, 0.22);
+    background: radial-gradient(circle at center, rgba(16, 12, 4, 0.52) 0%, rgba(16, 12, 4, 0.14) 70%, transparent 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: width 0.35s ease, height 0.35s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.midnight-ring.is-urgent {
+    border-color: #ffdf6b;
+    box-shadow:
+        0 0 65px rgba(255, 210, 80, 0.85),
+        0 0 140px rgba(255, 140, 40, 0.45),
+        inset 0 0 52px rgba(255, 215, 90, 0.35);
+    animation: pregameRingPulse 0.65s ease-in-out infinite;
+}
+.midnight-ring.is-finale {
+    width: auto;
+    height: auto;
+    min-width: min(88vw, 560px);
+    padding: 18px 34px;
+    border-radius: 999px;
+    border-color: rgba(252, 246, 186, 0.88);
+    box-shadow:
+        0 0 80px rgba(252, 246, 186, 0.65),
+        0 0 160px rgba(212, 175, 55, 0.45),
+        inset 0 0 48px rgba(212, 175, 55, 0.28);
+    animation: pregameRingPulse 1.4s ease-in-out infinite;
 }
 
 .midnight-num {
@@ -348,9 +435,25 @@ html, body {
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
-    font-size: clamp(3.6rem, 18vw, 9rem);
+    font-size: clamp(4.2rem, 19vw, 9.6rem);
+    font-weight: 900;
     line-height: 1.05;
-    animation: midnightPop 0.6s ease-out;
+    filter: drop-shadow(0 6px 26px rgba(212, 175, 55, 0.65));
+    animation: midnightPop 0.6s cubic-bezier(0.18, 1.35, 0.32, 1);
+}
+.midnight-num.is-year {
+    font-size: clamp(3.2rem, 14vw, 7.6rem);
+    letter-spacing: 4px;
+}
+
+.midnight-celebrate {
+    margin-top: 16px;
+    font-size: clamp(0.95rem, 2.8vw, 1.3rem);
+    font-weight: 800;
+    letter-spacing: 2.5px;
+    color: #fff6cf;
+    text-shadow: 0 0 24px rgba(252, 246, 186, 0.85), 0 4px 14px rgba(0, 0, 0, 0.9);
+    animation: pregamePop 0.7s ease-out;
 }
 
 @keyframes midnightPop {
