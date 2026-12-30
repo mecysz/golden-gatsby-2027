@@ -585,24 +585,23 @@ let midnightAutoTriggered = false;
 let midnightInterval = null;
 
 function updateCountdown() {
+    const now = Date.now();
+    const target = new Date(2027, 0, 1, 0, 0, 0).getTime();
+    const diff = target - now;
     const el = document.getElementById('countdown-timer');
-    if (!el) return;
-    const now = new Date();
-    const targetYear = 2027;
-    const target = new Date(targetYear, 0, 1, 0, 0, 0).getTime();
-    const diff = target - now.getTime();
     if (diff <= 0) {
-        el.innerText = 'SZCZĘŚLIWEGO 2027! 🥂';
+        if (el) el.innerText = 'SZCZĘŚLIWEGO 2027! 🥂';
         if (!midnightAutoTriggered && Math.abs(diff) < 15000) {
             midnightAutoTriggered = true;
-            triggerMidnightShow(false);
+            triggerMidnightShow(false, 0);
         }
         return;
     }
     if (!midnightAutoTriggered && diff <= 60500 && diff > 0) {
         midnightAutoTriggered = true;
-        triggerMidnightShow(false);
+        triggerMidnightShow(false, Math.max(1, Math.min(60, Math.ceil(diff / 1000))));
     }
+    if (!el) return;
     const d = Math.floor(diff / (1000 * 60 * 60 * 24));
     const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
     const m = Math.floor((diff / (1000 * 60)) % 60);
@@ -687,7 +686,7 @@ function triggerMidnightFinaleChoreography() {
     });
 }
 
-function triggerMidnightShow(isPreview = false) {
+function triggerMidnightShow(isPreview = false, initialRemaining = 60) {
     ensureAudio();
     const overlay = document.getElementById('midnight-overlay');
     const sub = document.getElementById('midnight-sub');
@@ -705,10 +704,18 @@ function triggerMidnightShow(isPreview = false) {
     if (replayBtn) replayBtn.classList.add('hidden');
     numEl.classList.remove('is-year');
 
-    let n = 60;
+    // Prawdziwa północ zawsze liczy z realnego zegara (zero rozjazdu i poprawne wejście np. o 23:59:35!)
+    const realTarget = new Date(2027, 0, 1, 0, 0, 0).getTime();
+    const targetEnd = isPreview ? (Date.now() + initialRemaining * 1000) : realTarget;
+    let lastRenderedSec = null;
     sub.innerText = isPreview ? 'PODGLĄD ODLICZANIA DO 2027' : 'ODLICZANIE DO NOWEGO ROKU 2027';
 
     function paintStep() {
+        const remainingMs = targetEnd - Date.now();
+        const n = remainingMs <= 0 ? 0 : Math.min(60, Math.ceil(remainingMs / 1000));
+        if (n === lastRenderedSec) return;
+        lastRenderedSec = n;
+
         if (n > 0) {
             numEl.innerText = String(n);
             numEl.style.animation = 'none';
@@ -744,10 +751,9 @@ function triggerMidnightShow(isPreview = false) {
             clearInterval(midnightInterval);
             midnightInterval = null;
         }
-        n--;
     }
     paintStep();
-    midnightInterval = setInterval(paintStep, 1000);
+    midnightInterval = setInterval(paintStep, 200);
 }
 
 function closeMidnightOverlay() {
