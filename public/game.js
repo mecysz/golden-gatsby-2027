@@ -1922,11 +1922,11 @@ function renderLocalPlayersInputs() {
         }
         list.appendChild(row);
     });
-    document.getElementById('btn-add-player').disabled = localNames.length >= 6;
+    document.getElementById('btn-add-player').disabled = localNames.length >= 8;
 }
 
 function addLocalPlayer() {
-    if (localNames.length >= 6) return;
+    if (localNames.length >= 8) return;
     localNames.push(`Gracz ${localNames.length + 1}`);
     renderLocalPlayersInputs();
 }
