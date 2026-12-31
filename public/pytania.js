@@ -348,7 +348,104 @@ const WIELKA_BAZA_PYTAN = [
     { k: "sport", d: "srednie", q: "Jak nazywa się żółty, okrągły bohater starej gry arcade, który ucieka przed duchami i zjada kropki?", o: ["Pac-Man", "Sonic", "Mario", "Bomberman"], a: 0 },
     { k: "sport", d: "srednie", q: "Ile maksymalnie punktów można zdobyć w jednym rzucie lotką w klasycznej grze w darta?", o: ["50", "60 (potrójna 20)", "100", "40"], a: 1 },
     { k: "sport", d: "srednie", q: "Który kraj ma najwięcej zdobytych tytułów mistrza świata w piłce nożnej (5)?", o: ["Niemcy", "Włochy", "Brazylia", "Argentyna"], a: 2 },
-    { k: "sport", d: "srednie", q: "Jak nazywa się najsłynniejsza seria wyścigów samochodowych świata z bolidami (m.in. Verstappen, Hamilton)?", o: ["Formuła 1", "WRC", "NASCAR", "MotoGP"], a: 0 }
+    { k: "sport", d: "srednie", q: "Jak nazywa się najsłynniejsza seria wyścigów samochodowych świata z bolidami (m.in. Verstappen, Hamilton)?", o: ["Formuła 1", "WRC", "NASCAR", "MotoGP"], a: 0 },
+
+    // --- WIELKA PULA SYLWESTROWA 31.12.2026 (84 NOWE ABCD, po 14 na kategorię) ---
+    // SYLWESTER & TRADYCJE (14)
+    { k: "sylwester", d: "srednie", q: "Jak nazywa się największa darmowa impreza sylwestrowa na plaży, gdzie bawi się ponad milion osób w białych strojach?", o: ["Copacabana w Rio de Janeiro", "Miami Beach", "Bondi Beach", "Waikiki"], a: 0 },
+    { k: "sylwester", d: "latwe", q: "Które polskie miasto od lat organizuje słynny 'Sylwester Marzeń' lub wielkie koncerty pod Tatrami?", o: ["Zakopane", "Sopot", "Lublin", "Toruń"], a: 0 },
+    { k: "sylwester", d: "srednie", q: "Jak nazywa się wielki pokaz sztucznych ogni, w którym setki ładunków odpalają się niemal naraz na zakończenie?", o: ["Finał (salwa finałowa)", "Overture", "Startpack", "Fade-out"], a: 0 },
+    { k: "sylwester", d: "srednie", q: "Który pierwiastek chemiczny odpowiada najczęściej za intensywnie ZIELONY kolor fajerwerków?", o: ["Bar (sole baru)", "Sód", "Stront", "Węgiel"], a: 0 },
+    { k: "sylwester", d: "srednie", q: "Jaki pierwiastek najczęściej daje fajerwerkom jasny CZERWONY kolor?", o: ["Stront", "Miedź", "Magnez", "Cynk"], a: 0 },
+    { k: "sylwester", d: "srednie", q: "Który składnik daje w fajerwerkach efekt intensywnie ŻÓŁTY / złoty?", o: ["Sód", "Miedź", "Tytan w płynie", "Woda"], a: 0 },
+    { k: "sylwester", d: "srednie", q: "Jaki pierwiastek odpowiada najczęściej za NIEBIESKI kolor na niebie podczas pokazu pirotechnicznego?", o: ["Miedź", "Żelazo", "Krzem", "Ołów"], a: 0 },
+    { k: "sylwester", d: "latwe", q: "O której godzinie 1 stycznia przypada Nowy Rok w Polsce, kiedy na Times Square w Nowym Jorku jest dopiero 18:00?", o: ["00:00", "01:00", "06:00", "23:00"], a: 0 },
+    { k: "sylwester", d: "srednie", q: "W jakiej potrawie Japończycy jedzą długie makarony w noc sylwestrową ('Toshikoshi soba'), symbolizujące długie życie?", o: ["Zupa z makaronem gryczanym soba", "Sushi z łososiem", "Kimchi", "Pierogi gyoza"], a: 0 },
+    { k: "sylwester", d: "srednie", q: "Który kalendarz używany dziś na całym świecie ustala 1 stycznia jako pierwszy dzień roku?", o: ["Gregoriański", "Majów", "Księżycowy", "Wikingów"], a: 0 },
+    { k: "sylwester", d: "latwe", q: "Co robi większość par, gdy zegar wybija 00:00 w noc sylwestrową?", o: ["Całuje się na szczęście", "Idzie spać bez słowa", "Myje okna", "Sprząta balkon"], a: 0 },
+    { k: "sylwester", d: "srednie", q: "Który zespół nagrał kultowe 'Happy New Year'?", o: ["ABBA", "Queen", "Boney M", "Modern Talking"], a: 0 },
+    { k: "sylwester", d: "srednie", q: "W którym europejskim kraju tuż przed północą ludzie zeskakują z krzeseł, żeby dosłownie 'wskoczyć' w Nowy Rok?", o: ["Dania", "Hiszpania", "Włochy", "Czechy"], a: 0 },
+    { k: "sylwester", d: "latwe", q: "Jaki jest najbezpieczniejszy sposób trzymania korka od szampana przy otwieraniu butelki?", o: ["Przykryć ręcznikiem/kciukiem i delikatnie przekręcać butelkę", "Celować w żyrandol", "Potrząsnąć mocno przez minutę", "Otwierać zębami"], a: 0 },
+
+    // FILM & MUZYKA (14)
+    { k: "kultura", d: "srednie", q: "Który zespół wylansował ponadczasowy hit disco 'Stayin' Alive'?", o: ["Bee Gees", "Village People", "Earth, Wind & Fire", "Kool & The Gang"], a: 0 },
+    { k: "kultura", d: "latwe", q: "Jak nazywa się słynny statek kosmiczny Hana Solo w 'Gwiezdnych Wojnach'?", o: ["Sokół Millennium", "Enterprise", "Nostromo", "Tardis"], a: 0 },
+    { k: "kultura", d: "latwe", q: "Który aktor wcielił się w rolę Jacka Dawsona w filmie 'Titanic'?", o: ["Leonardo DiCaprio", "Brad Pitt", "Tom Cruise", "Keanu Reeves"], a: 0 },
+    { k: "kultura", d: "srednie", q: "W którym polskim filmie pada słynny tekst: 'Kiler, jesteś wielki!'?", o: ["Kiler", "Vabank", "Psy", "Dzień świra"], a: 0 },
+    { k: "kultura", d: "latwe", q: "Jak nazywa się piosenka Psy z 2012 roku, do której wszyscy tańczyli 'jazdę na koniu'?", o: ["Gangnam Style", "Macarena", "Despacito", "Waka Waka"], a: 0 },
+    { k: "kultura", d: "srednie", q: "Kto zagrał główną rolę w filmowej trylogii 'John Wick'?", o: ["Keanu Reeves", "Jason Statham", "Matt Damon", "Tom Hardy"], a: 0 },
+    { k: "kultura", d: "latwe", q: "Jak nazywa się wesoły pies towarzyszący Shaggy'emu w rozwiązywaniu zagadek?", o: ["Scooby-Doo", "Snoopy", "Pluto", "Garfield"], a: 0 },
+    { k: "kultura", d: "srednie", q: "Który polski zespół rockowy nagrał hit 'Whisky', 'Wehikuł czasu' i 'List do M.'?", o: ["Dżem", "Lady Pank", "Perfect", "Budka Suflera"], a: 0 },
+    { k: "kultura", d: "srednie", q: "Kto skomponował muzykę do filmów 'Król Lew', 'Incepcja' i 'Interstellar'?", o: ["Hans Zimmer", "John Williams", "Ennio Morricone", "Howard Shore"], a: 0 },
+    { k: "kultura", d: "latwe", q: "Jak nazywa się słynny film animowany o szczurku Remy, który marzy o byciu kucharzem w Paryżu?", o: ["Ratatuj (Ratatouille)", "Zwierzogród", "Odlot", "Coco"], a: 0 },
+    { k: "kultura", d: "srednie", q: "W którym mieście rozgrywa się akcja serialu 'Peaky Blinders'?", o: ["Birmingham", "Londyn", "Dublin", "Manchester"], a: 0 },
+    { k: "kultura", d: "latwe", q: "Który zespół śpiewa kultowy polski przebój 'Autobiografia' oraz 'Nie płacz Ewka'?", o: ["Perfect", "Maanam", "Kult", "Wilki"], a: 0 },
+    { k: "kultura", d: "srednie", q: "Jak nazywa się fikcyjny kraj w filmie Marvela 'Czarna Pantera'?", o: ["Wakanda", "Asgard", "Sokovia", "Atlantyda"], a: 0 },
+    { k: "kultura", d: "latwe", q: "Kto zaśpiewał wielki przebój 'Blinding Lights', który pobił rekord odtworzeń na Spotify?", o: ["The Weeknd", "Drake", "Ed Sheeran", "Bruno Mars"], a: 0 },
+
+    // ŚWIAT & CIEKAWOSTKI (14)
+    { k: "swiat", d: "srednie", q: "W którym kraju znajduje się słynny 'Krzywy Las' (ok. 100 sosen wygiętych u nasady)?", o: ["Polska (koło Gryfina)", "Niemcy", "Finlandia", "Kanada"], a: 0 },
+    { k: "swiat", d: "latwe", q: "Jak nazywa się najwyższy szczyt świata?", o: ["Mount Everest", "K2", "Kilimandżaro", "Mont Blanc"], a: 0 },
+    { k: "swiat", d: "srednie", q: "Które państwo jest najmniejsze na świecie pod względem powierzchni i liczby mieszkańców?", o: ["Watykan", "Monako", "San Marino", "Liechtenstein"], a: 0 },
+    { k: "swiat", d: "srednie", q: "Ile liter ma alfabet hawajski?", o: ["12", "24", "26", "32"], a: 0 },
+    { k: "swiat", d: "srednie", q: "Które miasto w Europie jest nazywane 'Wenecją Północy' ze względu na kanały (w Holandii)?", o: ["Amsterdam", "Praga", "Kraków", "Oslo"], a: 0 },
+    { k: "swiat", d: "srednie", q: "Jaki kraj jest największy na świecie pod względem powierzchni?", o: ["Rosja", "Kanada", "Chiny", "USA"], a: 0 },
+    { k: "swiat", d: "srednie", q: "Jaki jest najrzadszy kolor na flagach państw świata?", o: ["Fioletowy", "Czerwony", "Niebieski", "Biały"], a: 0 },
+    { k: "swiat", d: "latwe", q: "Jak nazywa się stolica Japonii?", o: ["Tokio", "Seul", "Kioto", "Osaka"], a: 0 },
+    { k: "swiat", d: "latwe", q: "W którym kraju leżą słynne piramidy w Gizie i Wielki Sfinks?", o: ["Egipt", "Maroko", "Jordania", "Tunezja"], a: 0 },
+    { k: "swiat", d: "srednie", q: "Jak nazywa się najdłuższa rzeka w Europie?", o: ["Wołga", "Dunaj", "Ren", "Wisła"], a: 0 },
+    { k: "swiat", d: "srednie", q: "Które zwierzę potrafi spać stojąc, ale do głębokiego snu REM musi się położyć?", o: ["Koń", "Pies", "Kot", "Niedźwiedź"], a: 0 },
+    { k: "swiat", d: "latwe", q: "Z jakiego kraju pochodzi popularna marka samochodów Ferrari?", o: ["Włochy", "Francja", "Niemcy", "Hiszpania"], a: 0 },
+    { k: "swiat", d: "srednie", q: "Ile wysp w przybliżeniu tworzy Japonię (głównych jest tylko 4, ale wszystkich)?", o: ["Ponad 6 000 (wg nowych pomiarów ponad 14 000)", "Dokładnie 12", "Około 50", "Około 120"], a: 0 },
+    { k: "swiat", d: "latwe", q: "Jak nazywa się stolica Grecji?", o: ["Ateny", "Saloniki", "Kreta", "Rzym"], a: 0 },
+
+    // JEDZENIE & DRINKI (14)
+    { k: "jedzenie", d: "latwe", q: "Z jakiego kraju pochodzi klasyczne sushi?", o: ["Japonia", "Chiny", "Korea", "Wietnam"], a: 0 },
+    { k: "jedzenie", d: "latwe", q: "Jaki jest główny alkohol w klasycznym drinku 'Margarita'?", o: ["Tequila", "Whisky", "Wódka", "Gin"], a: 0 },
+    { k: "jedzenie", d: "srednie", q: "Co jest tradycyjnie głównym składnikiem polskiej wódki?", o: ["Zboże (np. żyto) lub ziemniaki", "Winogrona", "Cukier trzcinowy", "Kukurydza i miód"], a: 0 },
+    { k: "jedzenie", d: "latwe", q: "Który napój gazowany z limonką i miętą powstał jako bezalkoholowa wersja Mojito?", o: ["Virgin Mojito (bezalkoholowe)", "Aperol Spritz", "Negroni", "Bloody Mary"], a: 0 },
+    { k: "jedzenie", d: "srednie", q: "Jak nazywa się tradycyjny polski chłodnik na bazie buraków, podawany z jajkiem?", o: ["Chłodnik litewski", "Barszcz czerwony wigilijny", "Żurek", "Pomidorowa"], a: 0 },
+    { k: "jedzenie", d: "srednie", q: "Co oznacza włoskie określenie 'al dente' w przypadku makaronu?", o: ["Lekko twardy, sprężysty 'na ząb'", "Mocno rozgotowany", "Z podwójnym serem", "Podawany na zimno"], a: 0 },
+    { k: "jedzenie", d: "latwe", q: "Z jakiego kraju pochodzi słynna belgijska czekolada i gofry (brukselskie)?", o: ["Belgia", "Szwajcaria", "Holandia", "Francja"], a: 0 },
+    { k: "jedzenie", d: "srednie", q: "Jaki owoc wykorzystuje się do produkcji klasycznego cydru?", o: ["Jabłko", "Śliwka", "Wiśnia", "Cytryna"], a: 0 },
+    { k: "jedzenie", d: "srednie", q: "Które miasto w Polsce słynie z toruńskich pierników?", o: ["Toruń", "Poznań", "Gdańsk", "Łódź"], a: 0 },
+    { k: "jedzenie", d: "latwe", q: "Jak nazywa się popularny polski wypiek z makiem, często jedzony w święta i w sylwestrową noc?", o: ["Makowiec", "Sernik na zimno", "Pączek", "Szarlotka"], a: 0 },
+    { k: "jedzenie", d: "srednie", q: "Jak nazywa się słynny meksykański placek z mąki kukurydzianej lub pszennej, z którego robi się wrapy i quesadille?", o: ["Tortilla", "Focaccia", "Naan", "Pita"], a: 0 },
+    { k: "jedzenie", d: "srednie", q: "Z czego tradycyjnie robi się japoński napój alkoholowy sake?", o: ["Z fermentowanego ryżu", "Z ziemniaków", "Z jabłek", "Z jęczmienia"], a: 0 },
+    { k: "jedzenie", d: "latwe", q: "Który napój na imprezie ma słynne powiedzenie 'z cytryną i solą'?", o: ["Tequila (shot)", "Szampan", "Kakao", "Herbata z miodem"], a: 0 },
+    { k: "jedzenie", d: "srednie", q: "Ile mniej więcej procent wody znajduje się w świeżym ogórku?", o: ["Ok. 95%", "Ok. 50%", "Ok. 25%", "Ok. 70%"], a: 0 },
+
+    // NAUKA & HISTORIA (14)
+    { k: "nauka", d: "latwe", q: "Która planeta jest nazywana 'Czerwoną Planetą'?", o: ["Mars", "Jowisz", "Wenus", "Neptun"], a: 0 },
+    { k: "nauka", d: "srednie", q: "Który polski astronom udowodnił, że Ziemia krąży wokół Słońca?", o: ["Mikołaj Kopernik", "Jan Heweliusz", "Ignacy Łukasiewicz", "Stefan Banach"], a: 0 },
+    { k: "nauka", d: "srednie", q: "Jaki gaz stanowi prawie 78% powietrza, którym oddychamy na Ziemi?", o: ["Azot", "Tlen", "Dwutlenek węgla", "Hel"], a: 0 },
+    { k: "nauka", d: "srednie", q: "Kto wynalazł lampę naftową?", o: ["Ignacy Łukasiewicz", "Thomas Edison", "Nikola Tesla", "Alexander Bell"], a: 0 },
+    { k: "nauka", d: "latwe", q: "Jak nazywa się naturalny satelita Ziemi?", o: ["Księżyc", "Fobos", "Tytan", "Europa"], a: 0 },
+    { k: "nauka", d: "srednie", q: "Ile minut trwa podróż dźwięku na odległość 1 kilometra w powietrzu (ok. 340 m/s)?", o: ["Ok. 3 sekundy (czyli 0,05 minuty)", "Ok. 1 minuta", "Ok. 10 sekund", "Ok. 30 sekund"], a: 0 },
+    { k: "nauka", d: "srednie", q: "Jak nazywa się najsłynniejszy teleskop kosmiczny wysłany w 2021 roku, następca Hubble'a?", o: ["Teleskop Jamesa Webba", "Teleskop Keplera", "Teleskop Galileo", "Teleskop Newtona"], a: 0 },
+    { k: "nauka", d: "latwe", q: "Który organ w ciele człowieka pompuje krew?", o: ["Serce", "Wątroba", "Płuca", "Żołądek"], a: 0 },
+    { k: "nauka", d: "srednie", q: "W którym roku udostępniono sieć WWW publicznie dla użytkowników na całym świecie?", o: ["1991", "1975", "2001", "2005"], a: 0 },
+    { k: "nauka", d: "srednie", q: "Która grupa krwi nazywana jest 'uniwersalnym dawcą' krwinek czerwonych?", o: ["0 Rh-", "AB Rh+", "A Rh+", "B Rh-"], a: 0 },
+    { k: "nauka", d: "srednie", q: "Który polski król 'zastał Polskę drewnianą, a zostawił murowaną'?", o: ["Kazimierz Wielki", "Bolesław Chrobry", "Zygmunt Stary", "Stefan Batory"], a: 0 },
+    { k: "nauka", d: "latwe", q: "Ile stopni ma kąt prosty?", o: ["90°", "45°", "180°", "360°"], a: 0 },
+    { k: "nauka", d: "srednie", q: "Jak nazywa się proces zamiany wody z cieczy w parę?", o: ["Parowanie", "Topnienie", "Krzepnięcie", "Skraplanie"], a: 0 },
+    { k: "nauka", d: "srednie", q: "Ile tygodni ma jeden zwykły rok?", o: ["52 tygodnie (i 1 dzień)", "48 tygodni", "50 tygodni", "60 tygodni"], a: 0 },
+
+    // SPORT & GRY (14)
+    { k: "sport", d: "latwe", q: "Która polska reprezentacja sportowa słynie z wygrywania Mistrzostw Świata i Ligi Narodów w ostatnich latach?", o: ["Siatkarze", "Hokeiści na trawie", "Curling", "Krykietyści"], a: 0 },
+    { k: "sport", d: "srednie", q: "Która gra FPS od Valve znana jest z map 'Mirage', 'Inferno' i 'Dust II'?", o: ["Counter-Strike (CS2 / CS:GO)", "Fortnite", "Overwatch", "Apex Legends"], a: 0 },
+    { k: "sport", d: "latwe", q: "Ile figur jednego koloru (łącznie z pionkami) zaczyna partię szachów?", o: ["16", "8", "12", "20"], a: 0 },
+    { k: "sport", d: "srednie", q: "Jak nazywa się najsłynniejsza liga hokejowa w Ameryce Północnej?", o: ["NHL", "NBA", "NFL", "MLS"], a: 0 },
+    { k: "sport", d: "srednie", q: "Który polski kierowca jako pierwszy w historii wystąpił w wyścigu Formuły 1 i wygrał GP Kanady 2008?", o: ["Robert Kubica", "Rafał Sonik", "Krzysztof Hołowczyc", "Bartosz Zmarzlik"], a: 0 },
+    { k: "sport", d: "latwe", q: "Jak nazywa się kultowa gra karciana, w której bierzesz udział w wyścigu o to, kto pierwszy pozbędzie się kart i krzyknie 'makao!'?", o: ["Makao", "Wojna", "Pasjans", "Kierki"], a: 0 },
+    { k: "sport", d: "srednie", q: "Ile metrów ma pełny bieg maratoński?", o: ["42,195 km", "21,097 km", "50 km", "30 km"], a: 0 },
+    { k: "sport", d: "latwe", q: "W jakiej grze wideo postać Mario ratuje księżniczkę Peach?", o: ["Super Mario", "Zelda", "Sonic", "Crash Bandicoot"], a: 0 },
+    { k: "sport", d: "srednie", q: "Który klub piłkarski wygrał najwięcej razy Ligę Mistrzów UEFA?", o: ["Real Madryt", "FC Barcelona", "AC Milan", "Liverpool"], a: 0 },
+    { k: "sport", d: "latwe", q: "Co oznacza rzut karny '11-ka' w piłce nożnej?", o: ["Strzał z 11 metrów przed bramką", "Strzał z połowy boiska", "11 minut dogrywki", "Zmiana bramkarza"], a: 0 },
+    { k: "sport", d: "srednie", q: "W jakiej grze planszowej gracze są tajnymi agentami i próbują odgadnąć hasła swojej drużyny po 1 słowie od kapitana?", o: ["Tajniacy (Codenames)", "Monopoly", "Risk", "Chińczyk"], a: 0 },
+    { k: "sport", d: "srednie", q: "Który polski żużlowiec zdobył najwięcej tytułów Indywidualnego Mistrza Świata (Grand Prix)?", o: ["Bartosz Zmarzlik", "Maciej Janowski", "Patryk Dudek", "Piotr Pawlicki"], a: 0 },
+    { k: "sport", d: "latwe", q: "Ile oczek ma maksymalnie jedna ścianka standardowej sześciennej kostki do gry?", o: ["6", "8", "10", "12"], a: 0 },
+    { k: "sport", d: "srednie", q: "Jak nazywa się główny tryb gry 'Battle Royale' w grze Fortnite lub PUBG?", o: ["Walka do ostatniego żywego gracza/drużyny", "Wyścig na 3 okrążenia", "Układanie puzzli", "Gra na czas bez przeciwników"], a: 0 }
 ];
 
 const PYTANIA_PF = [
@@ -457,7 +554,38 @@ const PYTANIA_PF = [
     { k: "sport", q: "W jednym rzucie lotką w darta można zdobyć maksymalnie 60 punktów.", o: ["Prawda", "Fałsz"], a: 0 },
     { k: "sport", q: "Niemcy mają najwięcej tytułów mistrza świata w piłce nożnej (5).", o: ["Prawda", "Fałsz"], a: 1 },
     { k: "sport", q: "Walka bokserska o pas mistrza świata trwa standardowo 12 rund.", o: ["Prawda", "Fałsz"], a: 0 },
-    { k: "sport", q: "Rekord świata Usaina Bolta na 100 m wynosi ponad 10 sekund.", o: ["Prawda", "Fałsz"], a: 1 }
+    { k: "sport", q: "Rekord świata Usaina Bolta na 100 m wynosi ponad 10 sekund.", o: ["Prawda", "Fałsz"], a: 1 },
+
+    // --- WIELKA PULA SYLWESTROWA PRAWDA/FAŁSZ (24: 12P / 12F, po 4 na kategorię) ---
+    { k: "sylwester", q: "Sole strontu najczęściej odpowiadają za czerwony kolor fajerwerków.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "sylwester", q: "Piosenkę 'Happy New Year' nagrał zespół Queen.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "sylwester", q: "Sole miedzi dają w fajerwerkach niebieski kolor.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "sylwester", q: "W Danii w Sylwestra zeskakuje się do piwnicy zamiast z krzesła.", o: ["Prawda", "Fałsz"], a: 1 },
+
+    { k: "swiat", q: "Watykan jest najmniejszym państwem na świecie.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "swiat", q: "Najwyższym szczytem świata jest K2.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "swiat", q: "Fioletowy to jeden z najrzadszych kolorów na flagach państw świata.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "swiat", q: "Ferrari pochodzi ze Francji.", o: ["Prawda", "Fałsz"], a: 1 },
+
+    { k: "nauka", q: "Azot stanowi około 78% powietrza na Ziemi.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "nauka", q: "Kąt prosty ma 180 stopni.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "nauka", q: "Mikołaj Kopernik udowodnił, że Ziemia krąży wokół Słońca.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "nauka", q: "Planeta Mars nazywana jest 'Zieloną Planetą'.", o: ["Prawda", "Fałsz"], a: 1 },
+
+    { k: "kultura", q: "Statek kosmiczny Hana Solo nazywa się Sokół Millennium.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "kultura", q: "Muzykę do filmu 'Interstellar' skomponował Elton John.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "kultura", q: "Zespół Bee Gees wylansował hit 'Stayin' Alive'.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "kultura", q: "Piosenka 'Gangnam Style' powstała w 1995 roku.", o: ["Prawda", "Fałsz"], a: 1 },
+
+    { k: "jedzenie", q: "Tradycyjny cydr produkuje się głównie z jabłek.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "jedzenie", q: "Świeży ogórek składa się w mniej niż 20% z wody.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "jedzenie", q: "Japońskie sake produkuje się tradycyjnie z fermentowanego ryżu.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "jedzenie", q: "Określenie 'al dente' oznacza bardzo mocno rozgotowany makaron.", o: ["Prawda", "Fałsz"], a: 1 },
+
+    { k: "sport", q: "Real Madryt wygrał najwięcej razy Ligę Mistrzów UEFA.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "sport", q: "Pełny bieg maratoński ma dokładnie 10 kilometrów.", o: ["Prawda", "Fałsz"], a: 1 },
+    { k: "sport", q: "Każdy gracz w szachach zaczyna partię z 16 bierkami.", o: ["Prawda", "Fałsz"], a: 0 },
+    { k: "sport", q: "Standardowa sześcienna kostka do gry ma maksymalnie 10 oczek.", o: ["Prawda", "Fałsz"], a: 1 }
 ];
 
 if (typeof module !== 'undefined' && module.exports) {
